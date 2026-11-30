@@ -1,29 +1,20 @@
 import { MongoServerError, ObjectId } from "mongodb";
 import { getMongo } from "../db";
+import { getMode } from "./catalog";
 import type { PartyInput } from "./input";
-
-type Game = {
-  _id: string;
-  modes: { id: string; maxSize: number; platforms: string[] }[];
-};
-
-type Member = {
-  _id: string;
-  partyId: ObjectId;
-};
+import type { Member, Party } from "./models";
 
 export async function createParty(uid: string, data: PartyInput) {
   const client = getMongo();
   const db = client.db();
-  const game = await db.collection<Game>("games").findOne({ _id: data.gameId });
-  const mode = game?.modes.find((mode) => mode.id === data.modeId);
+  const mode = await getMode(data.gameId, data.modeId);
 
   if (!mode || data.size > mode.maxSize || !mode.platforms.includes(data.platform)) {
     return { status: 400, body: { error: "Game, mode, platform, or party size is unsupported." } };
   }
 
   const id = new ObjectId();
-  const party = {
+  const party: Omit<Party, "_id"> = {
     ...data,
     hostId: uid,
     status: "open",
@@ -34,10 +25,10 @@ export async function createParty(uid: string, data: PartyInput) {
   try {
     await client.withSession((s) => s.withTransaction(async () => {
       await db.collection<Member>("activePartyMembers").insertOne(
-        { _id: uid, partyId: id },
+        { _id: uid, partyId: id, platform: data.platform },
         { session: s },
       );
-      await db.collection("parties").insertOne({ _id: id, ...party }, { session: s });
+      await db.collection<Party>("parties").insertOne({ _id: id, ...party }, { session: s });
     }));
   } catch (err) {
     if (err instanceof MongoServerError && err.code === 11000) {
