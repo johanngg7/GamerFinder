@@ -18,3 +18,11 @@ export const partyInput = z.strictObject({
 });
 
 export type PartyInput = z.infer<typeof partyInput>;
+
+export const joinInput = z.strictObject({ platform: label });
+
+export const actionInput = z.strictObject({
+  action: z.enum(["accept", "decline", "cancel"]),
+});
+
+export type Action = z.infer<typeof actionInput>["action"];
