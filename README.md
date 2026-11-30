@@ -1,1 +1,42 @@
 # GamerFinder
+
+## Project structure
+
+- `backend/` holds authentication, the database connection, and party API logic.
+- `frontend/` holds the Next.js pages. Files under `frontend/app/api/` connect URLs to their handlers in `backend/`.
+
+Run npm commands from the repository root. One Next.js server serves the pages and API routes.
+
+## Local setup
+
+Use Node.js 22 or newer and a MongoDB replica set. The first party endpoint also needs a Firebase project ID.
+
+```sh
+npm install
+cp .env.example frontend/.env.local
+```
+
+Set `FIREBASE_PROJECT_ID` and adjust `MONGODB_URI` in `frontend/.env.local`, then run `npm run dev`. Open `http://localhost:3000`.
+
+## Try party creation
+
+For local testing, add this sample game to the database named in `MONGODB_URI`. The catalog integration will supply the game IDs, mode IDs, size limits, and supported platforms.
+
+```js
+db.games.updateOne(
+  { _id: "sample-game" },
+  { $set: { modes: [{ id: "co-op", maxSize: 4, platforms: ["pc"] }] } },
+  { upsert: true },
+);
+```
+
+Send a Firebase ID token from a signed-in user in the same Firebase project.
+
+```sh
+curl -i http://localhost:3000/api/parties \
+  -H "Authorization: Bearer $FIREBASE_ID_TOKEN" \
+  -H 'Content-Type: application/json' \
+  --data '{"gameId":"sample-game","modeId":"co-op","platform":"pc","size":4,"description":"One co-op session","preferences":{"playStyle":"casual"}}'
+```
+
+The API returns `201` with the party and its ID. The host takes the first spot, so a party of four starts with three open spots. A second creation attempt by the same host returns `409`.
