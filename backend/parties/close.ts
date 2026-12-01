@@ -23,11 +23,14 @@ export async function closeParty(pid: ObjectId, uid: string) {
         { session: s },
       );
       await db.collection<Member>("activePartyMembers").deleteMany({ partyId: pid }, { session: s });
-      await db.collection("partyRequests").updateMany(
-        { partyId: pid, status: "pending" },
-        { $set: { status: "canceled", updatedAt: now } },
-        { session: s },
-      );
+
+      for (const collection of ["partyRequests", "partyInvites"]) {
+        await db.collection(collection).updateMany(
+          { partyId: pid, status: "pending" },
+          { $set: { status: "canceled", updatedAt: now } },
+          { session: s },
+        );
+      }
     }
 
     return { status: 200, body: { id: pid.toHexString(), status: "closed" } };
