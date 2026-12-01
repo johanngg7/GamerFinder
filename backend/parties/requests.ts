@@ -40,7 +40,7 @@ function view({ _id, partyId, ...req }: JoinReq) {
   return { id: _id.toHexString(), partyId: partyId.toHexString(), ...req };
 }
 
-async function joinError(party: Party, uid: string, plat: string, s: ClientSession) {
+export async function joinError(party: Party, uid: string, plat: string, s: ClientSession) {
   if (await isBlocked(party.hostId, uid, s)) {
     return { status: 403, body: { error: "This join request is not allowed." } };
   }
@@ -56,6 +56,31 @@ async function joinError(party: Party, uid: string, plat: string, s: ClientSessi
   if (plats.some((p) => p !== undefined && !canPlayTogether(mode, p, plat))) {
     return incompatible;
   }
+}
+
+export async function admitPartyMember(
+  party: Party,
+  { userId, platform }: { userId: string; platform: string },
+  now: Date,
+  session: ClientSession,
+) {
+  if (party.status !== "open" || party.openSpots < 1) return unavailable;
+
+  const error = await joinError(party, userId, platform, session);
+  if (error) return error;
+
+  const db = getMongo().db();
+  const update = await db.collection<Party>("parties").updateOne(
+    { _id: party._id, hostId: party.hostId, status: "open", openSpots: { $gt: 0 } },
+    { $inc: { openSpots: -1 }, $max: { updatedAt: now } },
+    { session },
+  );
+  if (!update.modifiedCount) return unavailable;
+
+  await db.collection<Member>("activePartyMembers").insertOne(
+    { _id: userId, partyId: party._id, platform },
+    { session },
+  );
 }
 
 export async function listRequests(pid: ObjectId, uid: string) {
@@ -129,7 +154,6 @@ export async function decideRequest(pid: ObjectId, id: ObjectId, uid: string, ac
   const db = client.db();
   const parties = db.collection<Party>("parties");
   const reqs = db.collection<JoinReq>("partyRequests");
-  const members = db.collection<Member>("activePartyMembers");
   const status = decisions[action];
 
   try {
@@ -151,19 +175,8 @@ export async function decideRequest(pid: ObjectId, id: ObjectId, uid: string, ac
 
       const now = new Date();
       if (action === "accept") {
-        if (party.status !== "open" || party.openSpots < 1) return unavailable;
-
-        const err = await joinError(party, req.userId, req.platform, s);
+        const err = await admitPartyMember(party, req, now, s);
         if (err) return err;
-
-        const res = await parties.updateOne(
-          { _id: pid, hostId: uid, status: "open", openSpots: { $gt: 0 } },
-          { $inc: { openSpots: -1 }, $max: { updatedAt: now } },
-          { session: s },
-        );
-        if (!res.modifiedCount) return unavailable;
-
-        await members.insertOne({ _id: req.userId, partyId: pid, platform: req.platform }, { session: s });
       }
 
       const res = await reqs.updateOne(
