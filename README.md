@@ -40,3 +40,29 @@ curl -i http://localhost:3000/api/parties \
 ```
 
 The API returns `201` with the party and its ID. The host takes the first spot, so a party of four starts with three open spots. A second creation attempt by the same host returns `409`.
+
+## Run with Docker
+
+### First time
+
+1. Install Docker Desktop and open it.
+
+### Start
+
+```sh
+docker compose up --build
+```
+
+Open http://localhost:3000 once you see `Ready`. The first start takes a few minutes.
+
+### Stop
+
+Press `Ctrl + C`, then run:
+
+```sh
+docker compose down
+```
+### If something goes wrong
+
+- **`docker: command not found`**: open Docker Desktop, then open a new terminal.
+- **"port is already allocated"**: MongoDB or Redis is already running on your computer. Stop it (for example `brew services stop redis`) and try again.
