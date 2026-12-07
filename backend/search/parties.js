@@ -32,9 +32,21 @@ const formatPartyDoc = (party, members, mode) => {
 const isConflict = (err) => err?.meta?.statusCode === 409
 const isMissing = (err) => err?.meta?.statusCode === 404
 
+const toObjectId = (partyId) => {
+
+  if (partyId instanceof ObjectId) return partyId
+  if (typeof partyId === 'string' && /^[0-9a-f]{24}$/i.test(partyId)) return new ObjectId(partyId)
+  return null
+}
+
 export const syncParty = async (partyId, refresh = false) => {
 
-  let Tid = typeof partyId === 'string' ? new ObjectId(partyId) : partyId
+  let Tid = toObjectId(partyId)
+  if (!Tid) {
+    console.error('Syncing party to search failed: invalid party ID.', partyId)
+    return false
+  }
+
   let id = Tid.toHexString()
 
   try {
