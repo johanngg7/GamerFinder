@@ -13,10 +13,12 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
+        <div id="root">
         <AuthProvider>
           <Navigation />
           <main className="page">{children}</main>
           </AuthProvider>
+          </div>
       </body>
     </html>
   );
