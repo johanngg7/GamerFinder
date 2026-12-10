@@ -18,6 +18,11 @@ function ChangePassword() {
     const { currentPassword, newPasswordOne, newPasswordTwo } =
       event.target.elements;
 
+    if (newPasswordOne.value.length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
+
     if (newPasswordOne.value !== newPasswordTwo.value) {
       setError("New Passwords do not match, please try again");
       return;
