@@ -12,9 +12,8 @@ import {
 } from 'firebase/auth';
 import { auth } from './firebase';
 
-async function doCreateUserWithEmailAndPassword(email, password, displayName) {
+async function doCreateUserWithEmailAndPassword(email, password) {
   const {user} = await createUserWithEmailAndPassword(auth, email, password);
-  await updateProfile(user, {displayName: displayName});
 }
 
 async function doChangePassword(email, oldPassword, newPassword) {
