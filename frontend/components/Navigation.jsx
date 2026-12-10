@@ -39,10 +39,10 @@ export default function Navigation() {
         ) : (
           <>
             <li className="nav">
-              <Link href="/login">Log in</Link>
+              <Link href="/auth/login">Log in</Link>
             </li>
             <li className="nav">
-              <Link href="/register" className="signupButton">Sign up</Link>
+              <Link href="/auth/register" className="signupButton">Sign up</Link>
             </li>
           </>
         )}
