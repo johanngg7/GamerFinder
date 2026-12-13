@@ -1,7 +1,7 @@
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 
-export async function getUid(req: Request) {
+export async function getUser(req: Request) {
   const token = req.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
 
   if (!token) {
@@ -18,7 +18,7 @@ export async function getUid(req: Request) {
 
   try {
     const user = await getAuth(app).verifyIdToken(token);
-    return user.uid;
+    return user;
   } catch (err) {
     if (
       err && typeof err === "object" && "code" in err &&
@@ -29,4 +29,8 @@ export async function getUid(req: Request) {
 
     throw err;
   }
+}
+
+export async function getUid(req: Request) {
+  return (await getUser(req))?.uid ?? null;
 }

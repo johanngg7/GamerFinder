@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useAuth } from "../lib/AuthContext";
 import { doSignOut } from "../lib/FirebaseFunctions";
+import { useRouter } from "next/navigation";
 
 export default function Navigation() {
-  const { currentUser } = useAuth();
+  const { currentUser, username } = useAuth();
+  const router = useRouter();
 
   return (
     <nav className="navbar">
@@ -30,10 +32,18 @@ export default function Navigation() {
         {currentUser ? (
           <>
             <li className="nav">
-              <Link href="/profile">{currentUser.displayName ?? "Profile"}</Link>
+              <Link href="/profile">{username ?? "Profile"}</Link>
             </li>
             <li className="nav">
-              <button className="logoutButton" onClick={() => doSignOut()}>Log out</button>
+              <button
+                className="logoutButton"
+                onClick={async () => {
+                  await doSignOut();
+                  router.push("/");
+                }}
+              >
+                Log out
+              </button>
             </li>
           </>
         ) : (

@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/lib/AuthContext";
 import Link from "next/link";
+import { useEffect } from "react";
 
 export default function Home() {
   const { currentUser } = useAuth();
