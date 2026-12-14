@@ -1,6 +1,7 @@
 import {ObjectId} from 'mongodb'
 import {getMongo} from '../db'
 import {canPlayTogether, getMode} from '../parties/catalog'
+import {waitForElastic} from './elastic'
 import {ensureIndexes, PARTY_INDEX} from './indexes'
 
 const getJoinablePlatforms = (mode, platforms) => {
@@ -82,6 +83,8 @@ export const syncParty = async (partyId, refresh = false) => {
 }
 
 export const syncAllParties = async () => {
+
+  await waitForElastic()
 
   let db = getMongo().db()
   let ids = await db.collection('parties').find({}, {projection: {_id: 1}}).toArray()

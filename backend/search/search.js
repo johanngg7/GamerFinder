@@ -17,10 +17,12 @@ export const getBlockedIds = async (uid) => {
 
 const prefFilter = (field, value) => {
 
+  let term = typeof value === 'string' ? {value, case_insensitive: true} : {value}
+
   return {
     bool: {
       should: [
-        {term: {[`preferences.${field}`]: value}},
+        {term: {[`preferences.${field}`]: term}},
         {bool: {must_not: {exists: {field: `preferences.${field}`}}}}
       ],
       minimum_should_match: 1
