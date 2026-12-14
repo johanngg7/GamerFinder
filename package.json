@@ -11,7 +11,8 @@
     "build": "next build frontend",
     "start": "next start frontend",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit -p frontend/tsconfig.json"
+    "typecheck": "tsc --noEmit -p frontend/tsconfig.json",
+    "games:check": "node backend/games/checkSeed.js"
   },
   "dependencies": {
     "@elastic/elasticsearch": "^9.5.1",
