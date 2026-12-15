@@ -105,6 +105,17 @@ export const searchPlayers = async (uid, filters, blockedIds) => {
   return players.slice(0, filters.limit)
 }
 
+const getUsernames = async (uids) => {
+
+  let db = getMongo().db()
+
+  let users = await db.collection('users')
+    .find({uid: {$in: uids}}, {projection: {uid: 1, username: 1}})
+    .toArray()
+
+  return new Map(users.map((u) => [u.uid, u.username ?? null]))
+}
+
 export const searchGame = async (uid, filters) => {
 
   let blockedIds = await getBlockedIds(uid)
@@ -114,5 +125,10 @@ export const searchGame = async (uid, filters) => {
     searchPlayers(uid, filters, blockedIds)
   ])
 
-  return {parties, players}
+  let names = await getUsernames([...parties.map((p) => p.hostId), ...players.map((p) => p.userId)])
+
+  return {
+    parties: parties.map((p) => ({...p, hostUsername: names.get(p.hostId) ?? null})),
+    players: players.map((p) => ({...p, username: names.get(p.userId) ?? null}))
+  }
 }
