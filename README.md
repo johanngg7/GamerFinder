@@ -41,6 +41,20 @@ curl -i http://localhost:3000/api/parties \
 
 The API returns `201` with the party and its ID. The host takes the first spot, so a party of four starts with three open spots. A second creation attempt by the same host returns `409`.
 
+## Game catalog
+
+Set `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET` in `frontend/.env.local` from https://dev.twitch.tv/console/apps. Then import the games from `backend/games/seedGames.js` into MongoDB. Redis must be running.
+
+```sh
+npm run games:import
+```
+
+Check the seed data against the test cases in `backend/games/testCases.js`. This needs no database.
+
+```sh
+npm run games:check
+```
+
 ## Run with Docker
 
 ### First time

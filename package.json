@@ -12,7 +12,8 @@
     "start": "next start frontend",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p frontend/tsconfig.json",
-    "games:check": "node backend/games/checkSeed.js"
+    "games:check": "node backend/games/checkSeed.js",
+    "games:import": "node --env-file-if-exists=frontend/.env.local backend/games/importGames.js"
   },
   "dependencies": {
     "@elastic/elasticsearch": "^9.5.1",
