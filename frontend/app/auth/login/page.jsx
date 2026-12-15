@@ -9,6 +9,9 @@ import {
   doSignInWithEmailAndPassword,
   doPasswordReset
 } from '@/lib/FirebaseFunctions';
+import Card from "@/components/Card";
+import Button from "@/components/Button";
+import FormField from "@/components/FormField";
 
 function SignIn() {
   const {currentUser} = useAuth();
@@ -46,53 +49,40 @@ function SignIn() {
     redirect('/');
   }
   return (
-    <div>
-      <div className='card'>
-        <h1>Log-In</h1>
-        <form className='form' onSubmit={handleLogin}>
-          <div className='form-group'>
-            <label>
-              Email Address:
-              <br />
-              <input
-                name='email'
-                id='email'
-                type='email'
-                placeholder='Email'
-                required
-                autoFocus={true}
-              />
-            </label>
-          </div>
-          <br />
-          <div className='form-group'>
-            <label>
-              Password:
-              <br />
-              <input
-                name='password'
-                type='password'
-                placeholder='Password'
-                autoComplete='off'
-                required
-              />
-            </label>
-          </div>
+    <Card title="Log in">
+      <form onSubmit={handleLogin}>
+        <FormField
+          label="Email"
+          id="email"
+          name="email"
+          type="email"
+          placeholder="Email"
+          required
+          autoFocus
+        />
+        <FormField
+          label="Password"
+          id="password"
+          name="password"
+          type="password"
+          placeholder="Password"
+          required
+        />
 
-          <button className='button' type='submit'>
-            Log in
-          </button>
+        <div style={{ display: "flex", gap: "10px", marginBottom: "10px" }}>
+          <Button type="submit">Log in</Button>
+          <Button type="button" variant="secondary" onClick={passwordReset}>
+            Forgot password
+          </Button>
+        </div>
+      </form>
 
-          <button className='forgotPassword' onClick={passwordReset}>
-            Forgot Password
-          </button>
-        </form>
-
-        <br />
-        <SocialSignIn onError={setError}/>
+      <div>
+        <SocialSignIn onError={setError} />
       </div>
-      {error && <p className='error'>{error}</p>}
-    </div>
+
+      {error && <p className="field-error">{error}</p>}
+    </Card>
   );
 }
 

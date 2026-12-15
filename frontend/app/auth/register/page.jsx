@@ -6,6 +6,9 @@ import { doCreateUserWithEmailAndPassword } from "@/lib/FirebaseFunctions";
 import { useAuth } from "@/lib/AuthContext";
 import SocialSignIn from "@/components/SocialSignIn";
 import { getAuthErrorMessage } from "@/lib/authErrors";
+import Card from "@/components/Card";
+import Button from "@/components/Button";
+import FormField from "@/components/FormField";
 
 function SignUp() {
   const { currentUser } = useAuth();
@@ -45,64 +48,45 @@ function SignUp() {
   }
 
   return (
-    <div className="card">
-      <h1>Sign up</h1>
+    <Card title="Sign up">
       <form onSubmit={handleSignUp}>
-        <div className="form-group">
-          <label>
-            Email:
-            <br />
-            <input
-              className="form-control"
-              required
-              name="email"
-              type="email"
-              placeholder="Email"
-            />
-          </label>
-        </div>
-        <div className="form-group">
-          <label>
-            Password:
-            <br />
-            <input
-              className="form-control"
-              id="passwordOne"
-              name="passwordOne"
-              type="password"
-              placeholder="Password"
-              autoComplete="off"
-              required
-            />
-          </label>
-        </div>
-        <div className="form-group">
-          <label>
-            Confirm Password:
-            <br />
-            <input
-              className="form-control"
-              name="passwordTwo"
-              type="password"
-              placeholder="Confirm Password"
-              autoComplete="off"
-              required
-            />
-          </label>
-        </div>
-        <button
-          className="button"
-          id="submitButton"
-          name="submitButton"
-          type="submit"
-        >
-          Sign Up
-        </button>
+        <FormField
+          label="Email"
+          id="email"
+          name="email"
+          type="email"
+          placeholder="Email"
+          required
+          autoFocus
+        />
+        <FormField
+          label="Password"
+          id="passwordOne"
+          name="passwordOne"
+          type="password"
+          placeholder="Password"
+          autoComplete="off"
+          required
+        />
+        <FormField
+          label="Confirm password"
+          id="passwordTwo"
+          name="passwordTwo"
+          type="password"
+          placeholder="Confirm password"
+          autoComplete="off"
+          required
+        />
+
+        <Button type="submit">Sign up</Button>
       </form>
-      <br />
-      <SocialSignIn onError={setError} />
-      {error && <p className="error">{error}</p>}
-    </div>
+
+      <div style={{ display: "flex", marginTop: "10px" }}>
+        <SocialSignIn onError={setError} />
+      </div>
+
+      {error && <p className="field-error">{error}</p>}
+    </Card>
   );
 }
 
