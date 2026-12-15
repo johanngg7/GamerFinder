@@ -70,8 +70,11 @@ export async function DELETE(req, {params}) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
     const uid = theUser.uid;
-    const targetUid = await params;
-    await getMongo().db().collection("blocks").deleteOne({ blockerId: uid, blockedId: targetUid });
+    const { userId } = await params;
+    const result = await getMongo().db().collection("blocks").deleteOne({ blockerId: uid, blockedId: userId });
+    if (result.deletedCount === 0){
+      return Response.json({ error: "Could not find user." }, { status: 404 });
+    }
     return Response.json({blocked: false}, {status: 200});
   } catch (err) {
     console.error("Unblocking failed", err);

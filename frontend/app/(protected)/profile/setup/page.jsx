@@ -4,6 +4,9 @@ import { useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { useRouter } from "next/navigation";
 import { authFetch } from "@/lib/authFetch";
+import Card from "@/components/Card";
+import Button from "@/components/Button";
+import FormField from "@/components/FormField";
 
 function ProfileSetup() {
   const { refreshProfile } = useAuth();
@@ -52,30 +55,21 @@ function ProfileSetup() {
 
   return (
     <div>
-      <div className="card">
-        <h1>Enter a username</h1>
-        <form className="form" onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label>
-              Username:
-              <br />
-              <input
-                name="username"
-                id="username"
-                type="text"
-                placeholder="Username"
-                required
-                autoFocus={true}
-              />
-            </label>
-          </div>
-
-          <button className="button" type="submit">
-            Enter
-          </button>
+      <Card title="Enter a username">
+        <form onSubmit={handleSubmit}>
+          <FormField
+            label="Username"
+            id="username"
+            name="username"
+            type="text"
+            placeholder="Username"
+            required
+            autoFocus
+            error={error}
+          />
+          <Button type="submit">Enter</Button>
         </form>
-      </div>
-      {error && <p className="error">{error}</p>}
+      </Card>
     </div>
   );
 }
