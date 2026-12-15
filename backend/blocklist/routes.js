@@ -32,7 +32,33 @@ export async function GET(req) {
       { status: 200 },
     );
   } catch (err) {
-    console.error(`Could not list blocks`, err);
+    console.error("Could not list blocks", err);
     return Response.json({ error: "Could not load blocked users." }, { status: 500 });
+  }
+}
+
+export async function POST(req) {
+  try {
+    const theUser = await getUser(req);
+    if (!theUser) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const uid = theUser.uid;
+
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body.userId !== "string" || body.userId.trim() === "" || body.userId.trim() === uid) {
+      return Response.json({ error: "Choose another player" }, { status: 400 });
+    }
+    const targetUid = body.userId.trim();
+
+    const db = getMongo().db();
+    const exists = await db.collection("users").findOne({ uid: targetUid }, { projection: { _id: 1 } });
+    if (!exists) return Response.json({ error: "Player not found" }, { status: 404 });
+
+    await db.collection("blocks").updateOne({ blockerId: uid, blockedId: targetUid }, { $setOnInsert: { createdAt: new Date() } }, { upsert: true });
+    return Response.json({ blocked: true }, { status: 200 });
+  } catch (err) {
+    console.error("Could not block user", err);
+    return Response.json({ error: "Could not block user." }, { status: 500 });
   }
 }
