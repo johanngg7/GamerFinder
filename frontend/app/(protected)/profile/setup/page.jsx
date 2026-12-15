@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { useRouter } from "next/navigation";
+import { authFetch } from "@/lib/authFetch";
 
 function ProfileSetup() {
-  const { currentUser, refreshProfile } = useAuth();
+  const { refreshProfile } = useAuth();
   const router = useRouter();
   const [error, setError] = useState("");
 
@@ -20,9 +21,7 @@ function ProfileSetup() {
         throw new Error("Username must be 3 to 20 characters.");
       }
       if (!/^[A-Za-z0-9_]+$/.test(username)) {
-        throw new Error(
-          "Username can only contain letters, numbers, and underscores.",
-        );
+        throw new Error("Username can only contain letters, numbers, and underscores.");
       }
     } catch (err) {
       console.log(err.message);
@@ -31,13 +30,9 @@ function ProfileSetup() {
     }
 
     try {
-      const token = await currentUser.getIdToken();
-      const res = await fetch("/api/profile", {
+      const res = await authFetch("/api/profile", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username }),
       });
       if (!res.ok) {

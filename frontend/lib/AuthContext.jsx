@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useContext, useCallback } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase";
+import { authFetch } from "./authFetch";
 
 export const AuthContext = React.createContext();
 
@@ -20,10 +21,7 @@ export const AuthProvider = ({ children }) => {
       return;
     }
     try {
-      const token = await user.getIdToken();
-      const res = await fetch("/api/me", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await authFetch("/api/me");
       if (!res.ok) {
         throw new Error("Failed to load profile");
       }
