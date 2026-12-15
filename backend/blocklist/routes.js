@@ -58,7 +58,23 @@ export async function POST(req) {
     await db.collection("blocks").updateOne({ blockerId: uid, blockedId: targetUid }, { $setOnInsert: { createdAt: new Date() } }, { upsert: true });
     return Response.json({ blocked: true }, { status: 200 });
   } catch (err) {
-    console.error("Could not block user", err);
+    console.error("Blocking failed", err);
     return Response.json({ error: "Could not block user." }, { status: 500 });
+  }
+}
+
+export async function DELETE(req, {params}) {
+  try {
+    const theUser = await getUser(req);
+    if (!theUser) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const uid = theUser.uid;
+    const targetUid = await params;
+    await getMongo().db().collection("blocks").deleteOne({ blockerId: uid, blockedId: targetUid });
+    return Response.json({blocked: false}, {status: 200});
+  } catch (err) {
+    console.error("Unblocking failed", err);
+    return Response.json({ error: "Could not unblock user." }, { status: 500 });
   }
 }
