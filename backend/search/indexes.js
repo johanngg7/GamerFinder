@@ -66,7 +66,7 @@ let ready
 export const ensureIndexes = () => {
 
   ready ??= (async () => {
-    let es = await waitForElastic()
+    let es = await waitForElastic(2, 500)
     for (let {index, mappings} of allIndexes) await createIndex(es, index, mappings)
     return es
   })().catch((err) => {

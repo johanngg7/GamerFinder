@@ -1,0 +1,26 @@
+.filters,
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  column-gap: var(--space-3);
+}
+
+.results {
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  row-gap: var(--space-3);
+}
+
+.section {
+  margin-top: var(--space-5);
+}
+
+.line {
+  margin: 0 0 var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

@@ -7,7 +7,7 @@ export const getElastic = () => {
   let node = process.env.ELASTICSEARCH_URL
   if (!node) throw new Error('ELASTICSEARCH_URL is required.')
 
-  client ??= new Client({node})
+  client ??= new Client({node, requestTimeout: 5000, maxRetries: 0})
   return client
 }
 
@@ -19,11 +19,11 @@ export const waitForElastic = async (tries = 30, delayMs = 2000) => {
 
   for (let i = 1; i <= tries; i++) {
     try {
-      if (await es.ping()) return es
+      if (await es.ping({}, {requestTimeout: 2000, maxRetries: 0})) return es
     } catch (err) {
       if (i === tries) throw err
     }
-    await sleep(delayMs)
+    if (i < tries) await sleep(delayMs)
   }
 
   throw new Error('Elasticsearch did not start in time.')
