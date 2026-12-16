@@ -2,7 +2,7 @@ import {ObjectId} from 'mongodb'
 import {getMongo} from '../db'
 import {canPlayTogether, getMode} from '../parties/catalog'
 import {waitForElastic} from './elastic'
-import {ensureIndexes, PARTY_INDEX} from './indexes'
+import {ensureIndexes, forgetIndexes, isMissingIndex, PARTY_INDEX} from './indexes'
 
 const getJoinablePlatforms = (mode, platforms) => {
 
@@ -77,6 +77,7 @@ export const syncParty = async (partyId, refresh = false) => {
     return true
   } catch (err) {
     if (isConflict(err)) return true
+    if (isMissingIndex(err)) forgetIndexes()
     console.error(`Syncing party ${id} to search failed.`, err)
     return false
   }

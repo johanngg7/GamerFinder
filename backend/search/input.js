@@ -13,3 +13,8 @@ export const searchInput = z.strictObject({
   playStyle: z.enum(['casual', 'competitive']).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20)
 })
+
+export const gameSearchInput = z.strictObject({
+  q: label,
+  limit: z.coerce.number().int().min(1).max(20).default(8)
+})
