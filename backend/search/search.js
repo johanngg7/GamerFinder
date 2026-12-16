@@ -1,7 +1,9 @@
+import {ObjectId} from 'mongodb'
 import {getMongo} from '../db'
 import {canPlayTogether} from '../parties/catalog'
 import {getAvailablePlayers} from '../availability/availability'
 import {ensureIndexes, forgetIndexes, isMissingIndex, PARTY_INDEX} from './indexes'
+import {matchProfiles} from './profiles'
 
 export const getBlockedIds = async (uid) => {
 
@@ -105,7 +107,29 @@ export const searchPlayers = async (uid, filters, blockedIds) => {
     players = players.filter((p) => canPlayAnyMode(game, filters.platform, p.platform))
   }
 
+  let usesProfile = filters.region || filters.language || filters.experience
+  if (usesProfile && players.length > 0) {
+    let matches = await matchProfiles(players.map((p) => p.userId), filters)
+    players = players.filter((p) => matches.has(p.userId))
+  }
+
   return players.slice(0, filters.limit)
+}
+
+const getMyRequests = async (uid, partyIds) => {
+
+  if (partyIds.length === 0) return new Map()
+
+  let db = getMongo().db()
+
+  let requests = await db.collection('partyRequests')
+    .find(
+      {userId: uid, status: 'pending', partyId: {$in: partyIds.map((id) => new ObjectId(id))}},
+      {projection: {partyId: 1}}
+    )
+    .toArray()
+
+  return new Map(requests.map((r) => [r.partyId.toHexString(), r._id.toHexString()]))
 }
 
 const getUsernames = async (uids) => {
@@ -128,10 +152,17 @@ export const searchGame = async (uid, filters) => {
     searchPlayers(uid, filters, blockedIds)
   ])
 
-  let names = await getUsernames([...parties.map((p) => p.hostId), ...players.map((p) => p.userId)])
+  let [names, requests] = await Promise.all([
+    getUsernames([...parties.map((p) => p.hostId), ...players.map((p) => p.userId)]),
+    getMyRequests(uid, parties.map((p) => p.id))
+  ])
 
   return {
-    parties: parties.map((p) => ({...p, hostUsername: names.get(p.hostId) ?? null})),
+    parties: parties.map((p) => ({
+      ...p,
+      hostUsername: names.get(p.hostId) ?? null,
+      requestId: requests.get(p.id) ?? null
+    })),
     players: players.map((p) => ({...p, username: names.get(p.userId) ?? null}))
   }
 }

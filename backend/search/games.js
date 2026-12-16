@@ -41,6 +41,7 @@ export const syncAllGames = async (es) => {
   await es.deleteByQuery({
     index: GAME_INDEX,
     query: {bool: {must_not: {ids: {values: games.map((g) => g._id)}}}},
+    conflicts: 'proceed',
     refresh: true
   })
 
