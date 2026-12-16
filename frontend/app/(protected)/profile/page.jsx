@@ -5,6 +5,7 @@ import Link from "next/link";
 import { authFetch } from "@/lib/authFetch";
 import Card from "@/components/Card";
 import { useAuth } from "@/lib/AuthContext";
+import { platformName } from "@/app/(protected)/search/options";
 
 function ProfilePage() {
   const { currentUser } = useAuth();
@@ -45,15 +46,15 @@ function ProfilePage() {
       <ul>
         {profile.platforms.map((p) => (
           <li key={p}>
-            {p}
+            {platformName(p)}
             {profile.gamingUsernames[p] ? `: ${profile.gamingUsernames[p]}` : ""}
           </li>
         ))}
       </ul>
       <p>Favorite Games:</p>
       <ul>
-        {profile.favoriteGames?.map((p) => (
-          <li key={p}>{p}</li>
+        {data.favoriteGames.map((game) => (
+          <li key={game.id}>{game.name}</li>
         ))}
       </ul>
 

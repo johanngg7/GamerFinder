@@ -13,9 +13,21 @@ export async function GET(req) {
 
     const user = await users.findOne({ uid });
 
+    const ids = user?.profile?.favoriteGames ?? [];
+    let favoriteGames = [];
+    if (ids.length > 0) {
+      const docs = await getMongo()
+        .db()
+        .collection("games")
+        .find({ _id: { $in: ids } }, { projection: { name: 1 } })
+        .toArray();
+      favoriteGames = docs.map((g) => ({ id: g._id, name: g.name }));
+    }
+
     return Response.json({
       username: user?.username ?? null,
       profile: user?.profile ?? null,
+      favoriteGames
     });
   } catch (err) {
     console.error("/api/profile: ", err);
@@ -63,6 +75,14 @@ export async function PUT(req) {
     );
     if (taken) {
       return Response.json({ error: "That username is taken." }, { status: 400 });
+    }
+
+    if (data.favoriteGames.length > 0) {
+      const games = getMongo().db().collection("games");
+      const found = await games.countDocuments({ _id: { $in: data.favoriteGames } });
+      if (found !== data.favoriteGames.length) {
+        return Response.json({ error: "One of those games does not exist." }, { status: 400 });
+      }
     }
 
     const result = await users.updateOne(

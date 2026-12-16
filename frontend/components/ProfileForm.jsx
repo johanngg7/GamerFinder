@@ -1,19 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { useRouter } from "next/navigation";
 import { authFetch } from "@/lib/authFetch";
 import Card from "@/components/Card";
 import Button from "@/components/Button";
 import FormField from "@/components/FormField";
-import { PLATFORMS, REGIONS, LANGUAGES, EXPERIENCE_LEVELS } from "@backend/profile/options";
+import {
+  PLATFORMS,
+  REGIONS,
+  LANGUAGES,
+  EXPERIENCE_LEVELS,
+  MAX_FAVORITES,
+} from "@backend/profile/options";
+import { platformName } from "@/app/(protected)/search/options";
 
 function ProfileForm({ initial, title, redirectTo }) {
   const { refreshProfile } = useAuth();
   const router = useRouter();
   const [error, setError] = useState("");
   const [platforms, setPlatforms] = useState(initial?.profile?.platforms ?? []);
+  const [favorites, setFavorites] = useState(initial?.favoriteGames?.map((g) => g.id) ?? []);
+  const [allGames, setAllGames] = useState([]);
+
+  useEffect(() => {
+    const loadGames = async () => {
+      try {
+        const res = await authFetch("/api/games");
+        const json = await res.json().catch(() => null);
+        if (res.ok && json) setAllGames(json.games);
+      } catch {}
+    };
+    loadGames();
+  }, []);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -56,7 +76,7 @@ function ProfileForm({ initial, title, redirectTo }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           username,
-          profile: { platforms, region, languages, experience, gamingUsernames },
+          profile: { platforms, region, languages, experience, gamingUsernames, favoriteGames: favorites },
         }),
       });
       if (!res.ok) {
@@ -102,7 +122,7 @@ function ProfileForm({ initial, title, redirectTo }) {
                     )
                   }
                 />
-                {p}
+                {platformName(p)}
               </label>
               <input
                 className="input"
@@ -161,6 +181,24 @@ function ProfileForm({ initial, title, redirectTo }) {
             ))}
           </FormField>
 
+          <p>Favorite Games (up to {MAX_FAVORITES})</p>
+          {allGames.map((g) => (
+            <label key={g._id}>
+              <input
+                type="checkbox"
+                checked={favorites.includes(g._id)}
+                disabled={!favorites.includes(g._id) && favorites.length >= MAX_FAVORITES}
+                onChange={() =>
+                  setFavorites((list) =>
+                    list.includes(g._id) ? list.filter((x) => x !== g._id) : [...list, g._id],
+                  )
+                }
+              />
+              {g.name}
+              <br />
+            </label>
+          ))}
+          <br />
           <div>
             <Button type="submit">Enter</Button>
           </div>
