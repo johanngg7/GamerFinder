@@ -5,12 +5,15 @@ import Link from 'next/link'
 import {redirect} from 'next/navigation'
 import Card from '@/components/Card'
 import Button from '@/components/Button'
+import Modal from '@/components/Modal'
 import PartyChat from '@/components/PartyChat'
 import {useAuth} from '@/lib/AuthContext'
 import CreateParty from './CreateParty'
+import JoinRequests from './JoinRequests'
 import Members from './Members'
 import PartyInfo from './PartyInfo'
 import {partyJson} from './partyJson'
+import styles from './party.module.css'
 
 export default function MyPartyPage() {
   const {currentUser} = useAuth()
@@ -20,6 +23,7 @@ export default function MyPartyPage() {
   const [tick, setTick] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [confirm, setConfirm] = useState(null)
   const uid = currentUser?.uid
 
   useEffect(() => {
@@ -32,8 +36,12 @@ export default function MyPartyPage() {
     async function load() {
       try {
         const mine = await partyJson('/api/parties/me')
+        let reqs = []
+        if (mine.party?.hostId === uid) {
+          reqs = (await partyJson('/api/parties/' + mine.party.id + '/requests')).requests
+        }
         if (active) {
-          setData({uid, ...mine})
+          setData({uid, ...mine, reqs})
           setLoadErr('')
         }
       } catch (err) {
@@ -73,19 +81,51 @@ export default function MyPartyPage() {
 
   const mine = data?.uid === uid ? data : null
   const party = mine?.party
+  const isHost = party?.hostId === uid
   const partyUrl = '/api/parties/' + party?.id
+
+  function decide(id, action) {
+    return act(partyUrl + '/requests/' + id, {
+      method: 'PATCH',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({action})
+    })
+  }
+
+  async function leave() {
+    await act(partyUrl + (isHost ? '/close' : '/leave'), {method: 'POST'})
+    setConfirm(null)
+  }
 
   return <>
     <h1>My Party</h1>
     {loadErr && <p className="field-error" role="alert">{loadErr}</p>}
     {!mine && !loadErr && <p role="status">Loading your party…</p>}
     {error && <p className="field-error" role="alert">{error}</p>}
-    {party && <>
+    {party && <div className={styles.stack}>
       <PartyInfo party={party} />
       <Members members={mine.members} hostId={party.hostId} uid={uid} busy={busy}
         onRemove={id => act(partyUrl + '/members/' + encodeURIComponent(id), {method: 'DELETE'})} />
+      {isHost && party.openSpots === party.size - 1 && (
+        <p className="muted">You are the only member. <Link href="/search">Invite available players from search.</Link></p>
+      )}
+      {isHost && <JoinRequests reqs={mine.reqs} full={party.openSpots < 1} busy={busy} onDecide={decide} />}
       <PartyChat key={party.id} partyId={party.id} />
-    </>}
+      <div>
+        <Button variant="danger" disabled={busy} onClick={() => setConfirm(party.id)}>
+          {isHost ? 'Close party' : 'Leave party'}
+        </Button>
+      </div>
+      <Modal isOpen={confirm === party.id} handleClose={() => setConfirm(null)} title={isHost ? 'Close this party?' : 'Leave this party?'}>
+        <p>{isHost
+          ? 'Every member is removed and pending requests are canceled.'
+          : 'Your spot opens up for another player.'}</p>
+        <div className="modal-actions">
+          <Button variant="secondary" disabled={busy} onClick={() => setConfirm(null)}>Cancel</Button>
+          <Button variant="danger" disabled={busy} onClick={leave}>{isHost ? 'Close party' : 'Leave party'}</Button>
+        </div>
+      </Modal>
+    </div>}
     {mine && !party && creating && <CreateParty onCancel={() => setCreating(false)} onCreated={() => {
       setCreating(false)
       setData(null)
