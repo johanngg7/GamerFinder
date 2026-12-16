@@ -55,6 +55,39 @@ Check the seed data against the test cases in `backend/games/testCases.js`. This
 npm run games:check
 ```
 
+Start Docker first (`docker compose up`), then run users first, then parties:
+
+```sh
+npm run seed:users
+npm run seed:parties
+```
+
+If that gives a connection error, run the same commands inside Docker:
+
+```sh
+docker compose exec app npm run seed:users
+docker compose exec app npm run seed:parties
+```
+
+You can run them as many times as you like. Each run deletes the old test data and adds it again, so nothing gets duplicated. Real accounts are never touched.
+
+### What you get
+
+**6 users:** AlexPlays, BlakeFPS, CaseyCasual, DrewRanked, EmeryGG, FinnSolo
+
+**3 parties:**
+
+| Game | Mode | Host | Spots |
+|---|---|---|---|
+| Apex Legends | Trios | AlexPlays | 1 of 3 open |
+| Fortnite | Squads | CaseyCasual | 3 of 4 open |
+| Valorant | Competitive | DrewRanked | Full |
+
+FinnSolo is not in any party, so you can use them to test joining.
+
+The party script also adds any missing games from `backend/games/seedGames.js`, so you don't need IGDB keys to use it.
+
+
 ## Search and availability
 
 Search needs Redis and Elasticsearch, so set `REDIS_URL` and `ELASTICSEARCH_URL` in `frontend/.env.local`. With Docker, start them with `docker compose up -d redis elasticsearch`. Elasticsearch takes 20 to 40 seconds to start, and searches fail until it is ready.
