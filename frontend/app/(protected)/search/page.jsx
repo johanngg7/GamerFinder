@@ -60,7 +60,7 @@ function SearchPage() {
       const isOnlyMember = party && party.openSpots === party.size - 1
       const canInvite = isHost && sameGame && isOnlyMember
       const partyId = canInvite ? party.id : null
-      setResults({...data, gameName, friends, partyId})
+      setResults({...data, gameName, friends, partyId, inParty: Boolean(party), platform: filters.platform})
     } catch (err) {
       console.error('Search failed.', err)
       setError('Could not run the search. Please try again.')
@@ -95,13 +95,15 @@ function SearchPage() {
             <h2>Open parties for {results.gameName}</h2>
             {results.parties.length === 0 && <p className='muted'>No open parties match. Try removing a filter.</p>}
             <div className={styles.results}>
-              {results.parties.map((party) => <PartyResult key={party.id} party={party} />)}
+              {results.parties.map((party) => (
+                <PartyResult key={party.id} party={party} inParty={results.inParty} platform={results.platform} />
+              ))}
             </div>
           </section>
 
           <section className={styles.section}>
             <h2>Available players for {results.gameName}</h2>
-            <p className='muted'>Only the game and platform filters apply to players for now.</p>
+            <p className='muted'>Microphone and play style only apply to parties.</p>
             {results.players.length === 0 && <p className='muted'>No players are available right now.</p>}
             <div className={styles.results}>
               {results.players.map((player) => (

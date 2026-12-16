@@ -2,6 +2,7 @@ import {waitForElastic} from './elastic'
 
 export const PARTY_INDEX = 'parties'
 export const GAME_INDEX = 'games'
+export const PROFILE_INDEX = 'profiles'
 
 const settings = {number_of_shards: 1, number_of_replicas: 0}
 
@@ -44,9 +45,22 @@ const gameMappings = {
   }
 }
 
+const profileMappings = {
+  dynamic: 'strict',
+  properties: {
+    username: {type: 'search_as_you_type'},
+    platforms: {type: 'keyword'},
+    region: {type: 'keyword'},
+    languages: {type: 'keyword'},
+    experience: {type: 'keyword'},
+    favoriteGames: {type: 'keyword'}
+  }
+}
+
 const allIndexes = [
   {index: PARTY_INDEX, mappings: partyMappings},
-  {index: GAME_INDEX, mappings: gameMappings}
+  {index: GAME_INDEX, mappings: gameMappings},
+  {index: PROFILE_INDEX, mappings: profileMappings}
 ]
 
 const createIndex = async (es, index, mappings) => {

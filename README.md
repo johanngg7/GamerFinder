@@ -94,6 +94,7 @@ Search needs Redis and Elasticsearch, so set `REDIS_URL` and `ELASTICSEARCH_URL`
 
 - **Games:** the first game search after the server starts copies every game from MongoDB into Elasticsearch. After running `npm run games:import`, restart the server to pick up the changes.
 - **Parties:** a party appears in search once `syncParty(partyId)` from `backend/search/parties.js` runs after it is created or changed. To copy every existing party at once, call `syncAllParties()`.
+- **Profiles:** the first player search that filters by region, language, or experience copies every finished profile into Elasticsearch. After that, a profile is updated whenever its owner marks themselves available, or when `syncProfile(uid)` from `backend/search/profiles.js` runs.
 - **Availability:** marking yourself available on `/search` lasts 90 seconds and refreshes every 30 seconds while the page stays open. Close the page and you drop out of results within 90 seconds.
 
 To test, open `/search` in two browsers signed in as different users, mark one as available for a game, and search for that game from the other.
