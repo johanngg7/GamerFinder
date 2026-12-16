@@ -270,3 +270,74 @@ a { color: var(--color-primary); }
   gap: var(--space-2);
   margin-top: var(--space-4);
 }
+
+/* Landing page */
+a.btn {
+  text-decoration: none;
+}
+
+.intro {
+  text-align: center;
+  padding: 64px 16px 48px;
+}
+
+.intro h1 {
+  font-size: 3rem;
+  line-height: 1.1;
+  margin: 16px 0;
+}
+
+.intro p {
+  max-width: 560px;
+  margin: 0 auto;
+  font-size: 1.15rem;
+}
+
+.highlight-text {
+  color: var(--color-primary);
+}
+
+.intro-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.intro-buttons .btn {
+  padding: 12px 24px;
+}
+
+.landing-section {
+  margin-top: 56px;
+}
+
+.step-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-accent);
+  font-weight: 700;
+}
+
+.signup-box {
+  text-align: center;
+  padding: 40px 16px;
+  margin-bottom: 40px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+
+.signup-box h2 {
+  margin-top: 0;
+}
+
+.signup-box p {
+  margin-bottom: 24px;
+}
