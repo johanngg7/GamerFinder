@@ -55,6 +55,16 @@ Check the seed data against the test cases in `backend/games/testCases.js`. This
 npm run games:check
 ```
 
+## Search and availability
+
+Search needs Redis and Elasticsearch, so set `REDIS_URL` and `ELASTICSEARCH_URL` in `frontend/.env.local`. With Docker, start them with `docker compose up -d redis elasticsearch`. Elasticsearch takes 20 to 40 seconds to start, and searches fail until it is ready.
+
+- **Games:** the first game search after the server starts copies every game from MongoDB into Elasticsearch. After running `npm run games:import`, restart the server to pick up the changes.
+- **Parties:** a party appears in search once `syncParty(partyId)` from `backend/search/parties.js` runs after it is created or changed. To copy every existing party at once, call `syncAllParties()`.
+- **Availability:** marking yourself available on `/search` lasts 90 seconds and refreshes every 30 seconds while the page stays open. Close the page and you drop out of results within 90 seconds.
+
+To test, open `/search` in two browsers signed in as different users, mark one as available for a game, and search for that game from the other.
+
 ## Run with Docker
 
 ### First time

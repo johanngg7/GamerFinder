@@ -1,13 +1,15 @@
 'use client'
 
-import {useEffect, useState} from 'react'
+import {useState} from 'react'
 import {redirect} from 'next/navigation'
 import {useAuth} from '@/lib/AuthContext'
-import {authFetch} from '@/lib/authFetch'
+import AvailabilityPanel from './AvailabilityPanel'
+import {fetchJson} from './fetchJson'
 import PartyResult from './PartyResult'
 import PlayerResult from './PlayerResult'
 import SearchFilters from './SearchFilters'
 import styles from './search.module.css'
+import {useAvailability} from './useAvailability'
 
 const blankFilters = {
   gameId: '',
@@ -19,51 +21,22 @@ const blankFilters = {
   playStyle: ''
 }
 
-const fetchJson = async (url, fallback) => {
-
-  let res = await authFetch(url)
-  let data = await res.json().catch(() => null)
-  if (!res.ok || !data) throw new Error(data?.error ?? fallback)
-
-  return data
-}
-
 function SearchPage() {
   const {currentUser} = useAuth()
-  const [games, setGames] = useState(null)
-  const [gamesError, setGamesError] = useState('')
+  const [game, setGame] = useState(null)
   const [filters, setFilters] = useState(blankFilters)
   const [results, setResults] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const availability = useAvailability(currentUser)
 
-  useEffect(() => {
-    if (!currentUser) return
-    let ignore = false
+  const handleChange = (name, value) => setFilters({...filters, [name]: value})
 
-    fetchJson('/api/games', 'Could not load games.')
-      .then((data) => {
-        if (!ignore) setGames(data.games)
-      })
-      .catch((err) => {
-        console.error('Loading games failed.', err)
-        if (!ignore) setGamesError('Could not load games. Please refresh the page to try again.')
-      })
-
-    return () => {
-      ignore = true
-    }
-  }, [currentUser])
-
-  const handleChange = (name, value) => {
-    if (name !== 'gameId') {
-      setFilters({...filters, [name]: value})
-      return
-    }
-
-    let game = games.find((g) => g._id === value)
-    let platform = game?.platforms.includes(filters.platform) ? filters.platform : ''
-    setFilters({...filters, gameId: value, platform})
+  const handleSelectGame = (picked) => {
+    let platform = picked?.platforms.includes(filters.platform) ? filters.platform : ''
+    setGame(picked)
+    setFilters({...filters, gameId: picked?._id ?? '', platform})
+    setResults(null)
   }
 
   const handleSubmit = async (event) => {
@@ -73,7 +46,7 @@ function SearchPage() {
     setResults(null)
 
     let filled = Object.entries(filters).filter(([, value]) => value !== '')
-    let gameName = games.find((g) => g._id === filters.gameId).name
+    let gameName = game.name
 
     try {
       let data = await fetchJson(`/api/search?${new URLSearchParams(filled)}`, 'Could not run the search.')
@@ -92,12 +65,16 @@ function SearchPage() {
     <div>
       <h1>Find a party</h1>
 
-      {gamesError && <p className='field-error' role='alert'>{gamesError}</p>}
-      {!games && !gamesError && <p className='muted' role='status'>Loading games...</p>}
-      {games?.length === 0 && <p className='muted'>There are no games in the catalog yet.</p>}
-      {games?.length > 0 && (
-        <SearchFilters games={games} filters={filters} loading={loading} onChange={handleChange} onSubmit={handleSubmit} />
-      )}
+      <AvailabilityPanel
+        status={availability.status}
+        notice={availability.notice}
+        busy={availability.busy}
+        game={game}
+        onMark={availability.markAvailable}
+        onStop={availability.stopAvailable}
+      />
+
+      <SearchFilters game={game} filters={filters} loading={loading} onChange={handleChange} onSelectGame={handleSelectGame} onSubmit={handleSubmit} />
 
       {loading && <p className='muted' role='status'>Searching...</p>}
       {error && <p className='field-error' role='alert'>{error}</p>}
