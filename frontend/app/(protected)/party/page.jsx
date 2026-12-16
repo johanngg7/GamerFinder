@@ -4,13 +4,16 @@ import {useEffect, useState} from 'react'
 import Link from 'next/link'
 import {redirect} from 'next/navigation'
 import Card from '@/components/Card'
+import Button from '@/components/Button'
 import PartyChat from '@/components/PartyChat'
 import {useAuth} from '@/lib/AuthContext'
-import {authFetch} from '@/lib/authFetch'
+import CreateParty from './CreateParty'
+import {partyJson} from './partyJson'
 
 export default function MyPartyPage() {
   const {currentUser} = useAuth()
   const [party, setParty] = useState(null)
+  const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     if (!currentUser) {
@@ -20,11 +23,7 @@ export default function MyPartyPage() {
 
     async function loadParty() {
       try {
-        const response = await authFetch('/api/parties/me', {signal: controller.signal})
-        const data = await response.json().catch(() => null)
-        if (!response.ok || !data) {
-          throw new Error(data?.error || 'Could not load your party.')
-        }
+        const data = await partyJson('/api/parties/me', {signal: controller.signal})
         if (!controller.signal.aborted) {
           setParty({userId: currentUser.uid, id: data.party?.id})
         }
@@ -50,9 +49,15 @@ export default function MyPartyPage() {
   }
   return <>
     <h1>My Party</h1>
-    {party.id ? <PartyChat key={party.id} partyId={party.id} /> : (
+    {party.id && <PartyChat key={party.id} partyId={party.id} />}
+    {!party.id && creating && <CreateParty onCancel={() => setCreating(false)} onCreated={id => {
+      setCreating(false)
+      setParty({userId: currentUser.uid, id})
+    }} />}
+    {!party.id && !creating && (
       <Card title="You’re not in a party yet">
-        <Link href="/search" className="btn btn-primary">Find a party</Link>
+        <Button onClick={() => setCreating(true)}>Create a party</Button>{' '}
+        <Link href="/search" className="btn btn-secondary">Find a party</Link>
       </Card>
     )}
   </>
