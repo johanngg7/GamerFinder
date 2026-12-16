@@ -26,6 +26,9 @@ export default function Navigation() {
         <li className="nav">
           <Link href="/friends">Friends</Link>
         </li>
+        <li className="nav">
+          <Link href="/report">Report</Link>
+        </li>
       </ul>
 
       <ul className="navLinks">
