@@ -1,6 +1,7 @@
 import { MongoServerError, ObjectId, type Collection } from "mongodb";
-import { isBlocked } from "../blocks";
+import { getBlockedIds, isBlocked } from "../blocks";
 import { getMongo } from "../db";
+import { sendPlayerNotification } from "../notifications";
 import { syncParty } from "../search/parties";
 import { canPlayTogether, getMode } from "./catalog";
 import type { Member, Party } from "./models";
@@ -98,6 +99,10 @@ export async function sendInvite(
       const invite: Invite = {
         _id: inviteId, partyId, userId, platform, status: "pending", createdAt: now,
       };
+      await sendPlayerNotification({
+        senderId: hostId, recipientId: userId, kind: "partyInvite",
+        sourceId: inviteId.toHexString(), partyId: partyId.toHexString(),
+      }, session);
       await invites.insertOne(invite, { session });
       return { status: 201, body: view(invite) };
     }));
@@ -107,6 +112,23 @@ export async function sendInvite(
     }
     throw error;
   }
+}
+
+export async function pendingInvites(userId: string) {
+  const db = getMongo().db();
+  const blockedIds = await getBlockedIds(userId);
+  const invites = await db.collection<Invite>("partyInvites").find({ userId, status: "pending" })
+    .sort({ createdAt: -1 }).toArray();
+  const parties = await db.collection<Party>("parties").find({
+    _id: { $in: invites.map((invite) => invite.partyId) },
+    status: "open", hostId: { $nin: blockedIds }, openSpots: { $gt: 0 },
+  }).toArray();
+
+  return invites.flatMap((invite) => {
+    const party = parties.find(({ _id }) => _id.equals(invite.partyId));
+    if (!party) return [];
+    return [{ ...view(invite), gameId: party.gameId }];
+  });
 }
 
 export async function decideInvite(partyId: ObjectId, inviteId: ObjectId, userId: string, action: InviteAction) {
