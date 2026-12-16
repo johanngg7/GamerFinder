@@ -1,1 +1,1 @@
-export { POST } from "@backend/profile/routes";
+export { GET, PUT } from "@backend/profile/routes";
