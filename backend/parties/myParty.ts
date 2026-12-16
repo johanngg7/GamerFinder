@@ -22,11 +22,16 @@ export async function GET(req: Request) {
       if (!party) return { party: null, members: [] };
 
       const roster = await members.find({ partyId: party._id }, { session }).toArray();
+      const users = await db.collection<{ uid: string; username?: string }>("users").find(
+        { uid: { $in: roster.map((m) => m._id) } },
+        { session, projection: { uid: 1, username: 1 } },
+      ).toArray();
+      const names = new Map(users.map((u) => [u.uid, u.username]));
       const { _id, ...details } = party;
 
       return {
         party: { id: _id.toHexString(), ...details },
-        members: roster.map(({ _id, platform }) => ({ userId: _id, platform })),
+        members: roster.map(({ _id, platform }) => ({ userId: _id, platform, username: names.get(_id) })),
       };
     }, { readConcern: { level: "snapshot" } }));
 

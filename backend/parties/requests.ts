@@ -102,8 +102,12 @@ export async function listRequests(pid: ObjectId, uid: string) {
     .find({ partyId: pid, status: "pending", ...filter })
     .sort({ createdAt: 1, _id: 1 })
     .toArray();
+  const users = await db.collection<{ uid: string; username?: string }>("users")
+    .find({ uid: { $in: reqs.map((r) => r.userId) } }, { projection: { uid: 1, username: 1 } })
+    .toArray();
+  const names = new Map(users.map((u) => [u.uid, u.username]));
 
-  return { status: 200, body: { requests: reqs.map(view) } };
+  return { status: 200, body: { requests: reqs.map((r) => ({ ...view(r), username: names.get(r.userId) })) } };
 }
 
 export async function sendRequest(pid: ObjectId, uid: string, plat: string) {
