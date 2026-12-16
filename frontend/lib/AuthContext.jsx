@@ -12,12 +12,14 @@ export const AuthProvider = ({ children }) => {
   const [loadingUser, setLoadingUser] = useState(true);
   const [profileComplete, setProfileComplete] = useState(null);
   const [username, setUsername] = useState(null);
+  const [role, setRole] = useState(null);
 
   const refreshProfile = useCallback(async (user) => {
     user = user ?? auth.currentUser;
     if (!user) {
       setProfileComplete(null);
       setUsername(null);
+      setRole(null);
       return;
     }
     try {
@@ -28,9 +30,11 @@ export const AuthProvider = ({ children }) => {
       const data = await res.json();
       setProfileComplete(data.profileComplete);
       setUsername(data.username);
+      setRole(data.role);
     } catch {
       setProfileComplete(null);
       setUsername(null);
+      setRole(null);
     }
   }, []);
 
@@ -54,7 +58,7 @@ export const AuthProvider = ({ children }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ currentUser, profileComplete, refreshProfile, username }}>
+    <AuthContext.Provider value={{ currentUser, profileComplete, refreshProfile, username, role }}>
       {children}
     </AuthContext.Provider>
   );

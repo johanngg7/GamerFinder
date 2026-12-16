@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import NotificationBell from "./NotificationBell";
 
 export default function Navigation() {
-  const { currentUser, username } = useAuth();
+  const { currentUser, username, role } = useAuth();
   const router = useRouter();
 
   return (
@@ -27,6 +27,14 @@ export default function Navigation() {
         <li className="nav">
           <Link href="/friends">Friends</Link>
         </li>
+        <li className="nav">
+          <Link href="/report">Report</Link>
+        </li>
+        {role === "admin" && 
+        <li className="nav">
+          <Link href="/admin">Admin</Link>
+        </li>
+        }
       </ul>
 
       <ul className="navLinks">
