@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { authFetch } from "@/lib/authFetch";
 import Card from "@/components/Card";
 import Button from "@/components/Button";
+import { redirect } from "next/navigation";
 
 function BlockedPage() {
   const { currentUser } = useAuth();
