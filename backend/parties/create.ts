@@ -1,5 +1,6 @@
 import { MongoServerError, ObjectId } from "mongodb";
 import { getMongo } from "../db";
+import { syncParty } from "../search/parties";
 import { getMode } from "./catalog";
 import type { PartyInput } from "./input";
 import type { Member, Party } from "./models";
@@ -38,5 +39,6 @@ export async function createParty(uid: string, data: PartyInput) {
     throw err;
   }
 
+  await syncParty(id);
   return { status: 201, body: { id: id.toHexString(), ...party } };
 }
