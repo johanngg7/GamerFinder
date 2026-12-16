@@ -47,7 +47,7 @@ export function validateProfile(input) {
       region,
       languages: [...new Set(languages)],
       experience,
-      gamingUsernames: names,
+      gamingUsernames: usernames,
     }
   }
 
