@@ -98,15 +98,43 @@ async function partyChat(req: Request, { params }: Context, action: Action) {
       const latest = await messages.find(visible, { session })
         .sort({ createdAt: -1, _id: -1 }).limit(50).toArray();
 
+      const roster = await members.find({ partyId: pid, _id: { $nin: denied } }, { session }).toArray();
+      const userIds = [...new Set([
+        ...roster.map((player) => player._id),
+        ...latest.map((message) => message.userId),
+      ])];
+      const users = await db.collection<{
+        uid: string;
+        username?: string;
+        profile?: { gamingUsernames?: Record<string, string> };
+      }>("users").find({ uid: { $in: userIds } }, {
+        session, projection: { uid: 1, username: 1, "profile.gamingUsernames": 1 },
+      }).toArray();
+      const profiles = new Map(users.map((user) => [user.uid, user]));
+      const platforms = new Map(roster.map((player) => [player._id, player.platform]));
+
+      const { hostId, platform: hostPlatform } = party;
+
+      function playerName(userId: string) {
+        const user = profiles.get(userId);
+        const platform = platforms.get(userId)
+          ?? (userId === hostId ? hostPlatform : "");
+        return user?.profile?.gamingUsernames?.[platform] || user?.username || "Player";
+      }
+
       return reply({
         unreadCount,
-        messages: latest.reverse().map((message) => ({
-          id: message._id,
-          userId: message.userId,
-          text: message.text,
-          createdAt: message.createdAt,
-          unread: message.unreadBy.includes(uid),
-        })),
+        members: roster.map((player) => ({ id: player._id, name: playerName(player._id) })),
+        messages: latest.reverse().map((message) => {
+          return {
+            id: message._id,
+            userId: message.userId,
+            name: playerName(message.userId),
+            text: message.text,
+            createdAt: message.createdAt,
+            unread: message.unreadBy.includes(uid),
+          };
+        }),
       });
     }, { readConcern: { level: "snapshot" } }));
   } catch (err) {

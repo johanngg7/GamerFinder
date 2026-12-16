@@ -1,5 +1,6 @@
 import type { ObjectId } from "mongodb";
 import { getMongo } from "../db";
+import { notifyPartyMembers } from "../notifications";
 import { syncParty } from "../search/parties";
 import type { Member, Party } from "./models";
 
@@ -26,6 +27,7 @@ export async function closeParty(pid: ObjectId, uid: string) {
       { $set: { status: "closed", openSpots: 0, updatedAt } },
       { session: s },
     );
+    await notifyPartyMembers(pid, uid, "partyClosed", pid.toHexString(), s);
     await db.collection<Member>("activePartyMembers").deleteMany({ partyId: pid }, { session: s });
 
     for (const collection of ["partyRequests", "partyInvites"]) {

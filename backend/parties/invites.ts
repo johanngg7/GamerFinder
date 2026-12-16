@@ -158,7 +158,7 @@ export async function decideInvite(partyId: ObjectId, inviteId: ObjectId, userId
 
       const now = new Date();
       if (action === "accept") {
-        const error = await admitPartyMember(party, invite, now, session);
+        const error = await admitPartyMember(party, invite, now, session, inviteId.toHexString());
         if (error) return error.status === 403 ? blockedInvite : error;
       }
 

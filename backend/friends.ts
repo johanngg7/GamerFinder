@@ -1,5 +1,6 @@
 import { getAuth } from "firebase-admin/auth";
-import { MongoServerError } from "mongodb";
+import { MongoServerError, ObjectId } from "mongodb";
+import { getAvailability } from "./availability/availability";
 import { z } from "zod";
 import { getUid } from "./auth";
 import { getBlockedIds, isBlocked } from "./blocks";
@@ -10,12 +11,12 @@ type FriendRequest = {
   _id: string;
   senderId: string;
   recipientId: string;
-  status: "pending" | "accepted" | "declined";
+  status: "pending" | "accepted" | "declined" | "canceled";
 };
 
 const userId = z.string().min(1).max(128);
 const requestInput = z.strictObject({ userId });
-const decisionInput = z.strictObject({ userId, action: z.enum(["accept", "decline"]) });
+const decisionInput = z.strictObject({ userId, action: z.enum(["accept", "decline", "cancel"]) });
 
 function requests() {
   return getMongo().db().collection<FriendRequest>("friendRequests");
@@ -54,14 +55,26 @@ export function GET(req: Request) {
     const users = await getMongo().db().collection<{ uid: string; username: string }>("users")
       .find({ uid: { $in: ids } }, { projection: { uid: 1, username: 1 } }).toArray();
     const names = Object.fromEntries(users.map(({ uid, username }) => [uid, username]));
+    const friends = rows.filter((row) => row.status === "accepted").map((row) =>
+      row.senderId === uid ? row.recipientId : row.senderId
+    );
+    let available: Record<string, number> = {};
+    try {
+      const statuses = await Promise.all(friends.map((friendId) => getAvailability(friendId)));
+      available = Object.fromEntries(statuses.filter((status) => status !== null).map((status) =>
+        [status.userId, Date.parse(status.expiresAt)]
+      ));
+    } catch {
+      available = {};
+    }
+
     return Response.json({
       names,
+      available,
       requests: rows.filter((row) => row.status === "pending").map(({ senderId, recipientId }) => ({
         senderId, recipientId,
       })),
-      friends: rows.filter((row) => row.status === "accepted").map((row) =>
-        row.senderId === uid ? row.recipientId : row.senderId
-      ),
+      friends,
     }, { headers: { "Cache-Control": "private, no-store" } });
   });
 }
@@ -85,14 +98,19 @@ export function POST(req: Request) {
 
     try {
       const requestId = pairId(uid, recipientId);
+      const eventId = new ObjectId().toHexString();
       const created = await getMongo().withSession((session) => session.withTransaction(async () => {
         const allowed = await sendPlayerNotification({
-          senderId: uid, recipientId, kind: "friendRequest", sourceId: requestId,
+          senderId: uid, recipientId, kind: "friendRequest", sourceId: eventId,
         }, session);
-        if (!allowed) return false;
-        await requests().insertOne({
-          _id: requestId, senderId: uid, recipientId, status: "pending",
-        }, { session });
+        if (!allowed) {
+          return false;
+        }
+        await requests().updateOne(
+          { _id: requestId, status: "canceled" },
+          { $set: { senderId: uid, recipientId, status: "pending" } },
+          { session, upsert: true },
+        );
         return true;
       }));
       if (!created) return error("Player unavailable.", 404);
@@ -110,12 +128,15 @@ export function PATCH(req: Request) {
     const input = decisionInput.safeParse(await req.json().catch(() => null));
     if (!input.success || input.data.userId === uid) return error("Invalid request.", 400);
 
-    const { userId: senderId, action } = input.data;
-    if (action === "accept" && await isBlocked(senderId, uid)) return error("Request unavailable.", 404);
+    const { userId: otherId, action } = input.data;
+    if (action === "accept" && await isBlocked(otherId, uid)) return error("Request unavailable.", 404);
 
-    const status = action === "accept" ? "accepted" : "declined";
+    const senderId = action === "cancel" ? uid : otherId;
+    const recipientId = action === "cancel" ? otherId : uid;
+    const decisions = { accept: "accepted", decline: "declined", cancel: "canceled" } as const;
+    const status = decisions[action];
     const result = await requests().updateOne({
-      _id: pairId(senderId, uid), senderId, recipientId: uid, status: "pending",
+      _id: pairId(senderId, recipientId), senderId, recipientId, status: "pending",
     }, { $set: { status } });
 
     if (!result.matchedCount) return error("Request not found.", 404);
