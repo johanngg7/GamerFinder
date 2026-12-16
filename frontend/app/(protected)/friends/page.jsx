@@ -16,9 +16,9 @@ async function request(url, options) {
   return data
 }
 
-function decisionOptions(value) {
+function decisionOptions(value, method) {
   return {
-    method: 'PATCH',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(value),
   }
@@ -44,6 +44,8 @@ export default function FriendsPage() {
   const [partyInvites, setPartyInvites] = useState({data: null, error: ''})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [username, setUsername] = useState('')
+  const [players, setPlayers] = useState(null)
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
@@ -75,11 +77,27 @@ export default function FriendsPage() {
     return () => clearInterval(clock)
   }, [])
 
-  async function decide(url, data) {
+  async function findFriends(event) {
+    event.preventDefault()
+    setError('')
+    setPlayers(null)
+    setBusy(true)
+
+    try {
+      const data = await request('/api/friends?' + new URLSearchParams({username: username.trim()}))
+      setPlayers(data.players)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function decide(url, data, method = 'PATCH') {
     setError('')
     setBusy(true)
     try {
-      await request(url, decisionOptions(data))
+      await request(url, decisionOptions(data, method))
       await loadPage(setFriends, setPartyInvites)
     } catch (err) {
       setError(err.message)
@@ -103,12 +121,43 @@ export default function FriendsPage() {
     <>
       <h1>Friends</h1>
       {error && <p className='field-error' role='alert'>{error}</p>}
+      <Card title='Find friends'>
+        <form onSubmit={findFriends}>
+          <label htmlFor='friendUsername'>Username</label>{' '}
+          <input id='friendUsername' value={username} minLength={2} maxLength={20}
+            onChange={(event) => setUsername(event.target.value)} required />{' '}
+          <Button disabled={busy} type='submit'>Search</Button>
+        </form>
+        {players?.length === 0 && <p>No players found.</p>}
+        {players?.map((player) => {
+          const pending = incoming.some(({ senderId }) => senderId === player.uid) ||
+            outgoing.some(({ recipientId }) => recipientId === player.uid)
+
+          return (
+            <p key={player.uid}>
+              {player.username}{' '}
+              {people?.friends.includes(player.uid) ? 'Friends' : pending ? 'Pending' : (
+                <Button disabled={busy || !people}
+                  onClick={() => decide('/api/friends', {userId: player.uid}, 'POST')}>
+                  Add friend
+                </Button>
+              )}
+            </p>
+          )
+        })}
+      </Card>
       {friends.error && <p className='field-error' role='alert'>{friends.error}</p>}
       {!people && !friends.error && <p>Loading...</p>}
       {people && <>
         <Card title='Friends list'>
           <ul>{people.friends.map((uid) => (
-            <li key={uid}>{name(uid)}{people.available?.[uid] > now && ' (Available)'}</li>
+            <li key={uid}>
+              {name(uid)}{people.available?.[uid] > now && ' (Available)'}{' '}
+              <Button disabled={busy} variant='secondary'
+                onClick={() => decide('/api/friends', {userId: uid, action: 'remove'})}>
+                Remove friend
+              </Button>
+            </li>
           ))}</ul>
         </Card>
         <Card title='Friend requests'>
