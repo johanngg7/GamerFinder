@@ -16,7 +16,7 @@ type FriendRequest = {
 
 const userId = z.string().min(1).max(128);
 const requestInput = z.strictObject({ userId });
-const decisionInput = z.strictObject({ userId, action: z.enum(["accept", "decline", "cancel"]) });
+const decisionInput = z.strictObject({ userId, action: z.enum(["accept", "decline", "cancel", "remove"]) });
 
 function requests() {
   return getMongo().db().collection<FriendRequest>("friendRequests");
@@ -43,6 +43,23 @@ async function withUser(req: Request, run: (uid: string) => Promise<Response>) {
 export function GET(req: Request) {
   return withUser(req, async (uid) => {
     const blockedIds = await getBlockedIds(uid);
+    const username = new URL(req.url).searchParams.get("username")?.trim();
+
+    if (username !== undefined) {
+      if (!/^[A-Za-z0-9_]{2,20}$/.test(username)) {
+        return error("Invalid username.", 400);
+      }
+
+      const players = await getMongo().db().collection<{ uid: string; username: string }>("users")
+        .find({
+          uid: { $type: "string", $nin: [uid, ...blockedIds] },
+          username: { $regex: "^" + username, $options: "i" },
+        }, { projection: { _id: 0, uid: 1, username: 1 } })
+        .sort({ username: 1 }).limit(10).toArray();
+
+      return Response.json({ players }, { headers: { "Cache-Control": "private, no-store" } });
+    }
+
     const rows = await requests().find({
       $or: [
         { senderId: uid, recipientId: { $nin: blockedIds } },
@@ -129,6 +146,17 @@ export function PATCH(req: Request) {
     if (!input.success || input.data.userId === uid) return error("Invalid request.", 400);
 
     const { userId: otherId, action } = input.data;
+
+    if (action === "remove") {
+      const result = await requests().updateOne(
+        { _id: pairId(uid, otherId), status: "accepted" },
+        { $set: { status: "canceled" } },
+      );
+      if (!result.matchedCount) {
+        return error("Friend not found.", 404);
+      }
+      return Response.json({ status: "canceled" });
+    }
     if (action === "accept" && await isBlocked(otherId, uid)) return error("Request unavailable.", 404);
 
     const senderId = action === "cancel" ? uid : otherId;
