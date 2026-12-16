@@ -2,10 +2,10 @@
 
 import { useAuth } from "@/lib/AuthContext";
 import { useState, useEffect } from "react";
+import { redirect } from "next/navigation";
 import { authFetch } from "@/lib/authFetch";
 import Card from "@/components/Card";
 import Button from "@/components/Button";
-import { redirect } from "next/navigation";
 
 function BlockedPage() {
   const { currentUser } = useAuth();
@@ -50,7 +50,7 @@ function BlockedPage() {
     <Card title="Blocked users">
       {error && <p className="field-error">{error}</p>}
       {blocked === null && !error && <p>Loading...</p>}
-      {blocked && blocked.length === 0 && <p>You haven't blocked anyone.</p>}
+      {blocked && blocked.length === 0 && <p>You haven&apos;t blocked anyone.</p>}
       {blocked && blocked.length > 0 && (
         <ul>
           {blocked.map((b) => (

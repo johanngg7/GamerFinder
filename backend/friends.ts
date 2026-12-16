@@ -2,8 +2,9 @@ import { getAuth } from "firebase-admin/auth";
 import { MongoServerError } from "mongodb";
 import { z } from "zod";
 import { getUid } from "./auth";
-import { isBlocked } from "./blocks";
+import { getBlockedIds, isBlocked } from "./blocks";
 import { getMongo } from "./db";
+import { sendPlayerNotification } from "./notifications";
 
 type FriendRequest = {
   _id: string;
@@ -40,19 +41,28 @@ async function withUser(req: Request, run: (uid: string) => Promise<Response>) {
 
 export function GET(req: Request) {
   return withUser(req, async (uid) => {
+    const blockedIds = await getBlockedIds(uid);
     const rows = await requests().find({
-      $or: [{ senderId: uid }, { recipientId: uid }],
+      $or: [
+        { senderId: uid, recipientId: { $nin: blockedIds } },
+        { recipientId: uid, senderId: { $nin: blockedIds } },
+      ],
       status: { $in: ["pending", "accepted"] },
     }).toArray();
 
+    const ids = rows.map((row) => row.senderId === uid ? row.recipientId : row.senderId);
+    const users = await getMongo().db().collection<{ uid: string; username: string }>("users")
+      .find({ uid: { $in: ids } }, { projection: { uid: 1, username: 1 } }).toArray();
+    const names = Object.fromEntries(users.map(({ uid, username }) => [uid, username]));
     return Response.json({
+      names,
       requests: rows.filter((row) => row.status === "pending").map(({ senderId, recipientId }) => ({
         senderId, recipientId,
       })),
       friends: rows.filter((row) => row.status === "accepted").map((row) =>
         row.senderId === uid ? row.recipientId : row.senderId
       ),
-    });
+    }, { headers: { "Cache-Control": "private, no-store" } });
   });
 }
 
@@ -74,9 +84,18 @@ export function POST(req: Request) {
     }
 
     try {
-      await requests().insertOne({
-        _id: pairId(uid, recipientId), senderId: uid, recipientId, status: "pending",
-      });
+      const requestId = pairId(uid, recipientId);
+      const created = await getMongo().withSession((session) => session.withTransaction(async () => {
+        const allowed = await sendPlayerNotification({
+          senderId: uid, recipientId, kind: "friendRequest", sourceId: requestId,
+        }, session);
+        if (!allowed) return false;
+        await requests().insertOne({
+          _id: requestId, senderId: uid, recipientId, status: "pending",
+        }, { session });
+        return true;
+      }));
+      if (!created) return error("Player unavailable.", 404);
     } catch (err) {
       if (err instanceof MongoServerError && err.code === 11000) return error("Request already exists.", 409);
       throw err;
