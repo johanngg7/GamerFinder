@@ -8,53 +8,90 @@ import Button from '@/components/Button'
 import PartyChat from '@/components/PartyChat'
 import {useAuth} from '@/lib/AuthContext'
 import CreateParty from './CreateParty'
+import Members from './Members'
+import PartyInfo from './PartyInfo'
 import {partyJson} from './partyJson'
 
 export default function MyPartyPage() {
   const {currentUser} = useAuth()
-  const [party, setParty] = useState(null)
+  const [data, setData] = useState(null)
+  const [loadErr, setLoadErr] = useState('')
   const [creating, setCreating] = useState(false)
+  const [tick, setTick] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const uid = currentUser?.uid
 
   useEffect(() => {
-    if (!currentUser) {
+    if (!uid) {
       return
     }
-    const controller = new AbortController()
+    let active = true
+    let timer
 
-    async function loadParty() {
+    async function load() {
       try {
-        const data = await partyJson('/api/parties/me', {signal: controller.signal})
-        if (!controller.signal.aborted) {
-          setParty({userId: currentUser.uid, id: data.party?.id})
+        const mine = await partyJson('/api/parties/me')
+        if (active) {
+          setData({uid, ...mine})
+          setLoadErr('')
         }
       } catch (err) {
-        if (!controller.signal.aborted) {
-          setParty({userId: currentUser.uid, error: err.message || 'Could not load your party.'})
+        if (active) {
+          setLoadErr(err.message || 'Could not load your party.')
+        }
+      } finally {
+        if (active) {
+          timer = setTimeout(load, 3000)
         }
       }
     }
 
-    loadParty()
-    return () => controller.abort()
-  }, [currentUser])
+    load()
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [uid, tick])
+
+  async function act(url, options) {
+    setBusy(true)
+    setError('')
+    try {
+      await partyJson(url, options)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+      setTick(n => n + 1)
+    }
+  }
 
   if (!currentUser) {
     redirect('/auth/login')
   }
-  if (party?.userId !== currentUser.uid) {
-    return <p role="status">Loading your party…</p>
-  }
-  if (party.error) {
-    return <p className="field-error" role="alert">{party.error}</p>
-  }
+
+  const mine = data?.uid === uid ? data : null
+  const party = mine?.party
+  const partyUrl = '/api/parties/' + party?.id
+
   return <>
     <h1>My Party</h1>
-    {party.id && <PartyChat key={party.id} partyId={party.id} />}
-    {!party.id && creating && <CreateParty onCancel={() => setCreating(false)} onCreated={id => {
+    {loadErr && <p className="field-error" role="alert">{loadErr}</p>}
+    {!mine && !loadErr && <p role="status">Loading your party…</p>}
+    {error && <p className="field-error" role="alert">{error}</p>}
+    {party && <>
+      <PartyInfo party={party} />
+      <Members members={mine.members} hostId={party.hostId} uid={uid} busy={busy}
+        onRemove={id => act(partyUrl + '/members/' + encodeURIComponent(id), {method: 'DELETE'})} />
+      <PartyChat key={party.id} partyId={party.id} />
+    </>}
+    {mine && !party && creating && <CreateParty onCancel={() => setCreating(false)} onCreated={() => {
       setCreating(false)
-      setParty({userId: currentUser.uid, id})
+      setData(null)
+      setTick(n => n + 1)
     }} />}
-    {!party.id && !creating && (
+    {mine && !party && !creating && (
       <Card title="You’re not in a party yet">
         <Button onClick={() => setCreating(true)}>Create a party</Button>{' '}
         <Link href="/search" className="btn btn-secondary">Find a party</Link>
