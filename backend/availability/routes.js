@@ -36,10 +36,20 @@ export const PUT = async (req) => {
     }
 
     let db = getMongo().db()
+    let {gameId, platform} = input.data
+
+    let game = await db.collection('games').findOne({_id: gameId}, {projection: {platforms: 1, modes: 1}})
+    if (!game) return Response.json({error: 'Choose a game from the catalog.'}, {status: 400})
+
+    let platforms = game.platforms ?? (game.modes ?? []).flatMap((m) => m.platforms)
+    if (!platforms.includes(platform)) {
+      return Response.json({error: 'That game is not available on that platform.'}, {status: 400})
+    }
+
     let member = await db.collection('activePartyMembers').findOne({_id: uid}, {projection: {_id: 1}})
     if (member) return Response.json({error: 'Leave your current party before marking yourself available.'}, {status: 409})
 
-    let outDoc = await setAvailability(uid, input.data.gameId, input.data.platform)
+    let outDoc = await setAvailability(uid, gameId, platform)
     syncProfile(uid)
     return Response.json({availability: outDoc}, {headers: noStore})
   } catch (err) {

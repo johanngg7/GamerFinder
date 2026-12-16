@@ -3,6 +3,8 @@ import {fetchJson} from './fetchJson'
 
 const REFRESH_MS = 30000
 
+const isRejected = (err) => err.status === 400 || err.status === 409
+
 const putAvailability = (gameId, platform) => {
 
   return fetchJson('/api/availability', 'Could not update your availability.', {
@@ -56,7 +58,7 @@ export const useAvailability = (currentUser) => {
       setStatus((old) => ({...data.availability, gameName: old?.gameName}))
     } catch (err) {
       console.error('Refreshing availability failed.', err)
-      if (err.status === 409) {
+      if (isRejected(err)) {
         setStatus(null)
         setNotice(err.message)
       }
@@ -97,7 +99,7 @@ export const useAvailability = (currentUser) => {
       setStatus({...data.availability, gameName: game.name})
     } catch (err) {
       console.error('Marking availability failed.', err)
-      setNotice(err.status === 409 ? err.message : 'Could not mark you as available. Please try again.')
+      setNotice(isRejected(err) ? err.message : 'Could not mark you as available. Please try again.')
     } finally {
       setBusy(false)
     }

@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useEffectEvent, useRef, useState} from 'react'
 import Button from '@/components/Button'
 import FormField from '@/components/FormField'
 import {fetchJson} from './fetchJson'
@@ -8,6 +8,20 @@ function GamePicker(props) {
   const [q, setQ] = useState('')
   const [found, setFound] = useState({term: '', games: []})
   const [error, setError] = useState('')
+  const enterFor = useRef('')
+
+  const choose = (game) => {
+    enterFor.current = ''
+    setQ('')
+    setFound({term: '', games: []})
+    props.onSelect(game)
+  }
+
+  const handleResults = useEffectEvent((term, games) => {
+    setError('')
+    setFound({term, games})
+    if (enterFor.current === term && games.length > 0) choose(games[0])
+  })
 
   useEffect(() => {
     let term = q.trim()
@@ -17,9 +31,7 @@ function GamePicker(props) {
     let timer = setTimeout(() => {
       fetchJson(`/api/search/games?${new URLSearchParams({q: term})}`, 'Could not search for games.')
         .then((data) => {
-          if (ignore) return
-          setError('')
-          setFound({term, games: data.games})
+          if (!ignore) handleResults(term, data.games)
         })
         .catch((err) => {
           console.error('Game search failed.', err)
@@ -33,16 +45,15 @@ function GamePicker(props) {
     }
   }, [q])
 
-  const choose = (game) => {
-    setQ('')
-    setFound({term: '', games: []})
-    props.onSelect(game)
-  }
+  let term = q.trim()
+  let matches = term && found.term === term ? found.games : []
+  let searched = term && found.term === term
 
   const handleKeyDown = (event) => {
     if (event.key !== 'Enter') return
     event.preventDefault()
     if (matches.length > 0) choose(matches[0])
+    else if (term && !searched) enterFor.current = term
   }
 
   if (props.game) {
@@ -54,10 +65,6 @@ function GamePicker(props) {
       </div>
     )
   }
-
-  let term = q.trim()
-  let matches = term && found.term === term ? found.games : []
-  let searched = term && found.term === term
 
   return (
     <div className={styles.picker}>
