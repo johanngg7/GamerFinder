@@ -1,6 +1,8 @@
 import { MongoServerError, ObjectId, type ClientSession, type Collection } from "mongodb";
 import { isBlocked } from "../blocks";
 import { getMongo } from "../db";
+import { notifyPartyMembers, sendPlayerNotification } from "../notifications";
+import { syncParty } from "../search/parties";
 import { canPlayTogether, getMode } from "./catalog";
 import type { Action } from "./input";
 import type { Member, Party } from "./models";
@@ -63,6 +65,7 @@ export async function admitPartyMember(
   { userId, platform }: { userId: string; platform: string },
   now: Date,
   session: ClientSession,
+  sourceId: string,
 ) {
   if (party.status !== "open" || party.openSpots < 1) return unavailable;
 
@@ -70,9 +73,11 @@ export async function admitPartyMember(
   if (error) return error;
 
   const db = getMongo().db();
+  const lastUpdate = Math.max(party.updatedAt?.getTime() ?? 0, party.createdAt?.getTime() ?? 0);
+  const updatedAt = new Date(Math.max(now.getTime(), lastUpdate + 1));
   const update = await db.collection<Party>("parties").updateOne(
     { _id: party._id, hostId: party.hostId, status: "open", openSpots: { $gt: 0 } },
-    { $inc: { openSpots: -1 }, $max: { updatedAt: now } },
+    { $inc: { openSpots: -1 }, $set: { updatedAt } },
     { session },
   );
   if (!update.modifiedCount) return unavailable;
@@ -81,6 +86,7 @@ export async function admitPartyMember(
     { _id: userId, partyId: party._id, platform },
     { session },
   );
+  await notifyPartyMembers(party._id, userId, "partyMemberJoined", sourceId, session);
 }
 
 export async function listRequests(pid: ObjectId, uid: string) {
@@ -137,6 +143,10 @@ export async function sendRequest(pid: ObjectId, uid: string, plat: string) {
         _id: id, partyId: pid, userId: uid, platform: plat, status: "pending", createdAt: now,
       };
       await reqs.insertOne(req, { session: s });
+      await sendPlayerNotification({
+        senderId: uid, recipientId: party.hostId, kind: "partyRequest",
+        sourceId: id.toHexString(), partyId: pid.toHexString(),
+      }, s);
 
       return { status: 201, body: view(req) };
     }));
@@ -157,7 +167,7 @@ export async function decideRequest(pid: ObjectId, id: ObjectId, uid: string, ac
   const status = decisions[action];
 
   try {
-    return await client.withSession((s) => s.withTransaction(async () => {
+    const result = await client.withSession((s) => s.withTransaction(async () => {
       const party = await parties.findOne({ _id: pid }, { session: s });
       if (!party) return missing;
 
@@ -175,7 +185,7 @@ export async function decideRequest(pid: ObjectId, id: ObjectId, uid: string, ac
 
       const now = new Date();
       if (action === "accept") {
-        const err = await admitPartyMember(party, req, now, s);
+        const err = await admitPartyMember(party, req, now, s, id.toHexString());
         if (err) return err;
       }
 
@@ -186,8 +196,19 @@ export async function decideRequest(pid: ObjectId, id: ObjectId, uid: string, ac
       );
       if (!res.modifiedCount) throw new Error("Join request changed during the transaction.");
 
-      return { status: 200, body: view({ ...req, status, updatedAt: now }) };
+      if (action !== "cancel") {
+        const kind = action === "accept" ? "partyRequestAccepted" : "partyRequestDeclined";
+        await sendPlayerNotification({
+          senderId: uid, recipientId: req.userId, kind,
+          sourceId: id.toHexString(), partyId: pid.toHexString(),
+        }, s);
+      }
+
+      return { status: 200, body: view({ ...req, status, updatedAt: now }), admitted: action === "accept" };
     }));
+
+    if ("admitted" in result && result.admitted) await syncParty(pid);
+    return { status: result.status, body: result.body };
   } catch (err) {
     if (err instanceof MongoServerError && err.code === 11000) return active;
     throw err;

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useAuth } from "../lib/AuthContext";
 import { doSignOut } from "../lib/FirebaseFunctions";
 import { useRouter } from "next/navigation";
+import NotificationBell from "./NotificationBell";
 
 export default function Navigation() {
   const { currentUser, username } = useAuth();
@@ -31,6 +32,9 @@ export default function Navigation() {
       <ul className="navLinks">
         {currentUser ? (
           <>
+            <li className="nav">
+              <NotificationBell key={currentUser.uid} />
+            </li>
             <li className="nav">
               <Link href="/profile">{username ?? "Profile"}</Link>
             </li>

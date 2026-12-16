@@ -1,6 +1,8 @@
 import { MongoServerError, ObjectId, type Collection } from "mongodb";
-import { isBlocked } from "../blocks";
+import { getBlockedIds, isBlocked } from "../blocks";
 import { getMongo } from "../db";
+import { sendPlayerNotification } from "../notifications";
+import { syncParty } from "../search/parties";
 import { canPlayTogether, getMode } from "./catalog";
 import type { Member, Party } from "./models";
 import { admitPartyMember } from "./requests";
@@ -97,6 +99,10 @@ export async function sendInvite(
       const invite: Invite = {
         _id: inviteId, partyId, userId, platform, status: "pending", createdAt: now,
       };
+      await sendPlayerNotification({
+        senderId: hostId, recipientId: userId, kind: "partyInvite",
+        sourceId: inviteId.toHexString(), partyId: partyId.toHexString(),
+      }, session);
       await invites.insertOne(invite, { session });
       return { status: 201, body: view(invite) };
     }));
@@ -108,6 +114,23 @@ export async function sendInvite(
   }
 }
 
+export async function pendingInvites(userId: string) {
+  const db = getMongo().db();
+  const blockedIds = await getBlockedIds(userId);
+  const invites = await db.collection<Invite>("partyInvites").find({ userId, status: "pending" })
+    .sort({ createdAt: -1 }).toArray();
+  const parties = await db.collection<Party>("parties").find({
+    _id: { $in: invites.map((invite) => invite.partyId) },
+    status: "open", hostId: { $nin: blockedIds }, openSpots: { $gt: 0 },
+  }).toArray();
+
+  return invites.flatMap((invite) => {
+    const party = parties.find(({ _id }) => _id.equals(invite.partyId));
+    if (!party) return [];
+    return [{ ...view(invite), gameId: party.gameId }];
+  });
+}
+
 export async function decideInvite(partyId: ObjectId, inviteId: ObjectId, userId: string, action: InviteAction) {
   const client = getMongo();
   const db = client.db();
@@ -116,7 +139,7 @@ export async function decideInvite(partyId: ObjectId, inviteId: ObjectId, userId
   const status = action === "accept" ? "accepted" : "declined";
 
   try {
-    return await client.withSession((session) => session.withTransaction(async () => {
+    const result = await client.withSession((session) => session.withTransaction(async () => {
       const party = await parties.findOne({ _id: partyId }, { session });
       if (!party) return missingParty;
 
@@ -135,7 +158,7 @@ export async function decideInvite(partyId: ObjectId, inviteId: ObjectId, userId
 
       const now = new Date();
       if (action === "accept") {
-        const error = await admitPartyMember(party, invite, now, session);
+        const error = await admitPartyMember(party, invite, now, session, inviteId.toHexString());
         if (error) return error.status === 403 ? blockedInvite : error;
       }
 
@@ -146,8 +169,11 @@ export async function decideInvite(partyId: ObjectId, inviteId: ObjectId, userId
       );
       if (!update.modifiedCount) throw new Error("Party invitation changed during the transaction.");
 
-      return { status: 200, body: view({ ...invite, status, updatedAt: now }) };
+      return { status: 200, body: view({ ...invite, status, updatedAt: now }), admitted: action === "accept" };
     }));
+
+    if ("admitted" in result && result.admitted) await syncParty(partyId);
+    return { status: result.status, body: result.body };
   } catch (error) {
     if (error instanceof MongoServerError && error.code === 11000) return activePlayer;
     throw error;

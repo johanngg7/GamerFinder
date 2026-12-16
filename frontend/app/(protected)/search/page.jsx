@@ -50,7 +50,17 @@ function SearchPage() {
 
     try {
       let data = await fetchJson(`/api/search?${new URLSearchParams(filled)}`, 'Could not run the search.')
-      setResults({...data, gameName})
+      const [friends, currentParty] = await Promise.all([
+        fetchJson('/api/friends', 'Could not load friends.').catch(() => null),
+        fetchJson('/api/parties/me', 'Could not load the party.').catch(() => null)
+      ])
+      const party = currentParty?.party
+      const isHost = party?.hostId === currentUser.uid
+      const sameGame = party?.gameId === filters.gameId
+      const isOnlyMember = party && party.openSpots === party.size - 1
+      const canInvite = isHost && sameGame && isOnlyMember
+      const partyId = canInvite ? party.id : null
+      setResults({...data, gameName, friends, partyId})
     } catch (err) {
       console.error('Search failed.', err)
       setError('Could not run the search. Please try again.')
@@ -94,7 +104,17 @@ function SearchPage() {
             <p className='muted'>Only the game and platform filters apply to players for now.</p>
             {results.players.length === 0 && <p className='muted'>No players are available right now.</p>}
             <div className={styles.results}>
-              {results.players.map((player) => <PlayerResult key={player.userId} player={player} />)}
+              {results.players.map((player) => (
+                <PlayerResult
+                  key={player.userId}
+                  player={player}
+                  isFriend={results.friends?.friends.includes(player.userId)}
+                  hasRequest={results.friends?.requests.some(({senderId, recipientId}) =>
+                    senderId === player.userId || recipientId === player.userId
+                  )}
+                  partyId={results.partyId}
+                />
+              ))}
             </div>
           </section>
         </>
