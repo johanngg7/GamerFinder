@@ -1,6 +1,7 @@
 import { MongoServerError, ObjectId, type ClientSession, type Collection } from "mongodb";
 import { isBlocked } from "../blocks";
 import { getMongo } from "../db";
+import { syncParty } from "../search/parties";
 import { canPlayTogether, getMode } from "./catalog";
 import type { Action } from "./input";
 import type { Member, Party } from "./models";
@@ -70,9 +71,11 @@ export async function admitPartyMember(
   if (error) return error;
 
   const db = getMongo().db();
+  const lastUpdate = Math.max(party.updatedAt?.getTime() ?? 0, party.createdAt?.getTime() ?? 0);
+  const updatedAt = new Date(Math.max(now.getTime(), lastUpdate + 1));
   const update = await db.collection<Party>("parties").updateOne(
     { _id: party._id, hostId: party.hostId, status: "open", openSpots: { $gt: 0 } },
-    { $inc: { openSpots: -1 }, $max: { updatedAt: now } },
+    { $inc: { openSpots: -1 }, $set: { updatedAt } },
     { session },
   );
   if (!update.modifiedCount) return unavailable;
@@ -157,7 +160,7 @@ export async function decideRequest(pid: ObjectId, id: ObjectId, uid: string, ac
   const status = decisions[action];
 
   try {
-    return await client.withSession((s) => s.withTransaction(async () => {
+    const result = await client.withSession((s) => s.withTransaction(async () => {
       const party = await parties.findOne({ _id: pid }, { session: s });
       if (!party) return missing;
 
@@ -186,8 +189,11 @@ export async function decideRequest(pid: ObjectId, id: ObjectId, uid: string, ac
       );
       if (!res.modifiedCount) throw new Error("Join request changed during the transaction.");
 
-      return { status: 200, body: view({ ...req, status, updatedAt: now }) };
+      return { status: 200, body: view({ ...req, status, updatedAt: now }), admitted: action === "accept" };
     }));
+
+    if ("admitted" in result && result.admitted) await syncParty(pid);
+    return { status: result.status, body: result.body };
   } catch (err) {
     if (err instanceof MongoServerError && err.code === 11000) return active;
     throw err;

@@ -1,6 +1,7 @@
 import { MongoServerError, ObjectId, type Collection } from "mongodb";
 import { isBlocked } from "../blocks";
 import { getMongo } from "../db";
+import { syncParty } from "../search/parties";
 import { canPlayTogether, getMode } from "./catalog";
 import type { Member, Party } from "./models";
 import { admitPartyMember } from "./requests";
@@ -116,7 +117,7 @@ export async function decideInvite(partyId: ObjectId, inviteId: ObjectId, userId
   const status = action === "accept" ? "accepted" : "declined";
 
   try {
-    return await client.withSession((session) => session.withTransaction(async () => {
+    const result = await client.withSession((session) => session.withTransaction(async () => {
       const party = await parties.findOne({ _id: partyId }, { session });
       if (!party) return missingParty;
 
@@ -146,8 +147,11 @@ export async function decideInvite(partyId: ObjectId, inviteId: ObjectId, userId
       );
       if (!update.modifiedCount) throw new Error("Party invitation changed during the transaction.");
 
-      return { status: 200, body: view({ ...invite, status, updatedAt: now }) };
+      return { status: 200, body: view({ ...invite, status, updatedAt: now }), admitted: action === "accept" };
     }));
+
+    if ("admitted" in result && result.admitted) await syncParty(partyId);
+    return { status: result.status, body: result.body };
   } catch (error) {
     if (error instanceof MongoServerError && error.code === 11000) return activePlayer;
     throw error;
