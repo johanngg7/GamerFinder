@@ -6,8 +6,6 @@ export const PLATFORM_NAMES = {
   mobile: 'Mobile'
 }
 
-export const REGIONS = ['NA', 'SA', 'EU', 'Asia', 'Oceania', 'Middle East', 'Africa']
-export const LANGUAGES = ['English', 'Spanish', 'French', 'German', 'Portuguese', 'Arabic', 'Hindi', 'Chinese', 'Japanese', 'Korean']
-export const EXPERIENCE_LEVELS = ['Beginner', 'Intermediate', 'Advanced']
+export {EXPERIENCE_LEVELS, LANGUAGES, REGIONS} from '@backend/profile/options'
 
 export const platformName = (id) => PLATFORM_NAMES[id] ?? id
