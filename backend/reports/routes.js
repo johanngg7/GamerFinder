@@ -17,11 +17,11 @@ export async function POST(req) {
     return Response.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const username = typeof body.username === "string" ? body.username.trim() : "";
+  const targetUsername = typeof body.username === "string" ? body.username.trim() : "";
   const reason = body.reason;
   const details = typeof body.details === "string" ? body.details.trim() : "";
 
-  if (!username) {
+  if (!targetUsername) {
     return Response.json({ error: "Enter a username." }, { status: 400 });
   }
   if (!REPORT_REASONS.includes(reason)) {
@@ -34,9 +34,12 @@ export async function POST(req) {
   try {
     const db = getMongo().db();
 
+    const reporter = await db.collection("users").findOne({ uid });
+    const reporterUsername = reporter.username;
+
     const target = await db
       .collection("users")
-      .findOne({ username }, { collation: { locale: "en", strength: 1 }, projection: { uid: 1 } });
+      .findOne({ username: targetUsername }, { collation: { locale: "en", strength: 1 }});
     if (!target) return Response.json({ error: "User not found" }, { status: 404 });
     if (target.uid === uid) {
       return Response.json({ error: "You cannot report yourself." }, { status: 400 });
@@ -44,7 +47,9 @@ export async function POST(req) {
 
     await db.collection("reports").insertOne({
       reporterId: uid,
+      reporterUsername: reporterUsername,
       reportedId: target.uid,
+      reportedUsername: target.username,
       status: "open",
       reason,
       details,
