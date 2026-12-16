@@ -1,7 +1,7 @@
 import {getMongo} from '../db'
 import {canPlayTogether} from '../parties/catalog'
 import {getAvailablePlayers} from '../availability/availability'
-import {ensureIndexes, PARTY_INDEX} from './indexes'
+import {ensureIndexes, forgetIndexes, isMissingIndex, PARTY_INDEX} from './indexes'
 
 export const getBlockedIds = async (uid) => {
 
@@ -71,6 +71,9 @@ export const searchParties = async (uid, filters, blockedIds) => {
     size: filters.limit,
     query: {bool: {filter, must, must_not: mustNot}},
     sort: filters.q ? ['_score', {createdAt: 'desc'}] : [{createdAt: 'desc'}]
+  }).catch((err) => {
+    if (isMissingIndex(err)) forgetIndexes()
+    throw err
   })
 
   return res.hits.hits.map(formatPartyHit)

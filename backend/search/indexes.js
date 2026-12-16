@@ -63,6 +63,12 @@ const createIndex = async (es, index, mappings) => {
 
 let ready
 
+export const isMissingIndex = (err) => err?.meta?.body?.error?.type === 'index_not_found_exception'
+
+export const forgetIndexes = () => {
+  ready = undefined
+}
+
 export const ensureIndexes = () => {
 
   ready ??= (async () => {
