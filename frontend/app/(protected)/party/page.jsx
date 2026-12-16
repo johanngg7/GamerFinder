@@ -1,7 +1,9 @@
 'use client'
 
 import {useEffect, useState} from 'react'
+import Link from 'next/link'
 import {redirect} from 'next/navigation'
+import Card from '@/components/Card'
 import PartyChat from '@/components/PartyChat'
 import {useAuth} from '@/lib/AuthContext'
 import {authFetch} from '@/lib/authFetch'
@@ -19,16 +21,16 @@ export default function MyPartyPage() {
     async function loadParty() {
       try {
         const response = await authFetch('/api/parties/me', {signal: controller.signal})
-        if (!response.ok) {
-          return
+        const data = await response.json().catch(() => null)
+        if (!response.ok || !data) {
+          throw new Error(data?.error || 'Could not load your party.')
         }
-        const data = await response.json()
         if (!controller.signal.aborted) {
           setParty({userId: currentUser.uid, id: data.party?.id})
         }
-      } catch {
+      } catch (err) {
         if (!controller.signal.aborted) {
-          setParty(null)
+          setParty({userId: currentUser.uid, error: err.message || 'Could not load your party.'})
         }
       }
     }
@@ -40,8 +42,18 @@ export default function MyPartyPage() {
   if (!currentUser) {
     redirect('/auth/login')
   }
-  if (!party?.id || party.userId !== currentUser.uid) {
-    return null
+  if (party?.userId !== currentUser.uid) {
+    return <p role="status">Loading your party…</p>
   }
-  return <PartyChat key={party.id} partyId={party.id} />
+  if (party.error) {
+    return <p className="field-error" role="alert">{party.error}</p>
+  }
+  return <>
+    <h1>My Party</h1>
+    {party.id ? <PartyChat key={party.id} partyId={party.id} /> : (
+      <Card title="You’re not in a party yet">
+        <Link href="/search" className="btn btn-primary">Find a party</Link>
+      </Card>
+    )}
+  </>
 }
