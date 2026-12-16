@@ -85,8 +85,8 @@ function GamesPage() {
             <Link key={game._id} href={`/games/${game._id}`}>
               <Card title={game.name}>
                 {game.cover && <Image src={game.cover} alt={`${game.name} cover`} width={264} height={352} unoptimized />}
-                <p className='muted'>{game.nicknames.join(', ')}</p>
-                {game.platforms.map((p) => <Badge key={p} color='success'>{platformName(p)}</Badge>)}
+                {game.nicknames?.length > 0 && <p className='muted'>{game.nicknames.join(', ')}</p>}
+                {(game.platforms ?? []).map((p) => <Badge key={p} color='success'>{platformName(p)}</Badge>)}
               </Card>
             </Link>
           ))}
