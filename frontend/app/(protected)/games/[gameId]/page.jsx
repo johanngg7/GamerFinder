@@ -21,9 +21,10 @@ const fetchJson = async (url, fallback) => {
 
 const crossPlayText = (mode) => {
 
-  if (mode.crossPlayGroups.length === 0) return 'No cross-play. Party members must be on the same platform.'
+  let groups = mode.crossPlayGroups ?? []
+  if (groups.length === 0) return 'No cross-play'
 
-  return mode.crossPlayGroups.map((group) => `Cross-play: ${group.map(platformName).join(', ')}`).join('. ')
+  return groups.map((group) => `Cross-play: ${group.map(platformName).join(', ')}`).join('. ')
 }
 
 function GameDetailPage() {
@@ -67,27 +68,28 @@ function GameDetailPage() {
 
           <div className='card'>
             {game.cover && <Image src={game.cover} alt={`${game.name} cover`} width={264} height={352} unoptimized />}
-            {game.nicknames.length > 0 && <p className='muted'>Also called {game.nicknames.join(', ')}</p>}
+            {game.nicknames?.length > 0 && <p className='muted'>Also called {game.nicknames.join(', ')}</p>}
             {game.summary && <p>{game.summary}</p>}
             <p>
-              {game.genres.map((g) => <Badge key={g}>{g}</Badge>)}
-              {game.themes.map((t) => <Badge key={t} color='highlight'>{t}</Badge>)}
+              {(game.genres ?? []).map((g) => <Badge key={g}>{g}</Badge>)}
+              {(game.themes ?? []).map((t) => <Badge key={t} color='highlight'>{t}</Badge>)}
             </p>
             <p>
-              {game.gameModes.map((m) => <Badge key={m} color='highlight'>{m}</Badge>)}
+              {(game.gameModes ?? []).map((m) => <Badge key={m} color='highlight'>{m}</Badge>)}
             </p>
             <p>
-              {game.platforms.map((p) => <Badge key={p} color='success'>{platformName(p)}</Badge>)}
+              {(game.platforms ?? []).map((p) => <Badge key={p} color='success'>{platformName(p)}</Badge>)}
             </p>
           </div>
 
           <h2>Modes</h2>
+          {!game.modes?.length && <p className='muted'>No modes listed yet.</p>}
           <div className='card-grid'>
-            {game.modes.map((mode) => (
-              <Card key={mode.id} title={mode.name}>
-                <p>Party size: up to {mode.maxSize} players</p>
+            {(game.modes ?? []).map((mode) => (
+              <Card key={mode.id} title={mode.name ?? mode.id}>
+                {mode.maxSize && <p>Party size: up to {mode.maxSize} players</p>}
                 <p>
-                  {mode.platforms.map((p) => <Badge key={p} color='success'>{platformName(p)}</Badge>)}
+                  {(mode.platforms ?? []).map((p) => <Badge key={p} color='success'>{platformName(p)}</Badge>)}
                 </p>
                 <p className='muted'>{crossPlayText(mode)}</p>
                 {mode.note && <p className='muted'>{mode.note}</p>}
