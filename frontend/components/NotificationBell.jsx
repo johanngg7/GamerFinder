@@ -82,7 +82,7 @@ export default function NotificationBell() {
     <div>
       <button type="button" aria-label={`Notifications, ${unread} unread`}
         aria-expanded={open} onClick={() => setOpen(!open)}>
-        Notifications{unread > 0 && " (" + unread + ")"}
+        🔔{unread > 0 && " (" + unread + ")"}
       </button>
       {open && (
         <div>
