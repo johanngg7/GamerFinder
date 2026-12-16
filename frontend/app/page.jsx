@@ -9,8 +9,6 @@ export default function Home() {
   return (
     <div>
       <h1>GamerFinder</h1>
-
-      {currentUser && <Link href="/auth/reset-password">Reset Password</Link>}
     </div>
   );
 }
