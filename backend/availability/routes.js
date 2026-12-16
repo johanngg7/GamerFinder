@@ -1,6 +1,7 @@
 import {z} from 'zod'
 import {getUid} from '../auth'
 import {getMongo} from '../db'
+import {syncProfile} from '../search/profiles'
 import {availabilityInput} from './input'
 import {clearAvailability, getAvailability, setAvailability} from './availability'
 
@@ -39,6 +40,7 @@ export const PUT = async (req) => {
     if (member) return Response.json({error: 'Leave your current party before marking yourself available.'}, {status: 409})
 
     let outDoc = await setAvailability(uid, input.data.gameId, input.data.platform)
+    syncProfile(uid)
     return Response.json({availability: outDoc}, {headers: noStore})
   } catch (err) {
     console.error('Setting availability failed.', err)
