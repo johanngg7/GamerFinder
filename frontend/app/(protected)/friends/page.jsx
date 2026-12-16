@@ -44,6 +44,7 @@ export default function FriendsPage() {
   const [partyInvites, setPartyInvites] = useState({data: null, error: ''})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
     if (!currentUser) {
@@ -69,6 +70,11 @@ export default function FriendsPage() {
     }
   }, [currentUser])
 
+  useEffect(() => {
+    const clock = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(clock)
+  }, [])
+
   async function decide(url, data) {
     setError('')
     setBusy(true)
@@ -91,6 +97,7 @@ export default function FriendsPage() {
   const name = (uid) => people?.names[uid] ?? 'Unknown player'
   const requests = people?.requests ?? []
   const incoming = requests.filter(({ recipientId }) => recipientId === currentUser.uid)
+  const outgoing = requests.filter(({ senderId }) => senderId === currentUser.uid)
 
   return (
     <>
@@ -100,10 +107,21 @@ export default function FriendsPage() {
       {!people && !friends.error && <p>Loading...</p>}
       {people && <>
         <Card title='Friends list'>
-          <ul>{people.friends.map((uid) => <li key={uid}>{name(uid)}</li>)}</ul>
+          <ul>{people.friends.map((uid) => (
+            <li key={uid}>{name(uid)}{people.available?.[uid] > now && ' (Available)'}</li>
+          ))}</ul>
         </Card>
         <Card title='Friend requests'>
           <ul>
+            {outgoing.map(({ recipientId }) => (
+              <li key={recipientId}>
+                {name(recipientId)}{' '}
+                <Button disabled={busy} variant='secondary'
+                  onClick={() => decide('/api/friends', { userId: recipientId, action: 'cancel' })}>
+                  Cancel request
+                </Button>
+              </li>
+            ))}
             {incoming.map(({ senderId }) => (
               <li key={senderId}>
                 {name(senderId)}{' '}

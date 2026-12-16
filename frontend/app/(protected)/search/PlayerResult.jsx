@@ -7,15 +7,15 @@ import {platformName} from './options'
 
 function PlayerResult({player, isFriend, hasRequest, partyId}) {
   const [busy, setBusy] = useState(false)
-  const [sent, setSent] = useState('')
+  const [inviteSent, setInviteSent] = useState(false)
+  const [requestSent, setRequestSent] = useState(false)
   const [error, setError] = useState('')
-  const canInvite = isFriend && partyId
-  const canAddFriend = !isFriend && !hasRequest
+  const canInvite = partyId && !inviteSent
+  const canAddFriend = !isFriend && !hasRequest && !requestSent
 
-  async function send() {
+  async function send(url, setSent) {
     setBusy(true)
     setError('')
-    const url = canInvite ? `/api/parties/${partyId}/invites` : '/api/friends'
 
     try {
       const res = await authFetch(url, {
@@ -24,8 +24,10 @@ function PlayerResult({player, isFriend, hasRequest, partyId}) {
         body: JSON.stringify({userId: player.userId})
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Could not send request.')
-      setSent(canInvite ? 'Invite sent' : 'Request sent')
+      if (!res.ok) {
+        throw new Error(data.error ?? 'Could not send request.')
+      }
+      setSent(true)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -36,11 +38,19 @@ function PlayerResult({player, isFriend, hasRequest, partyId}) {
   return (
     <Card title={player.username ?? 'Unknown player'}>
       <Badge>{platformName(player.platform)}</Badge>
-      {(canInvite || canAddFriend) && !sent && (
-        <Button disabled={busy} onClick={send}>{canInvite ? 'Invite to party' : 'Add friend'}</Button>
+      {canInvite && (
+        <Button disabled={busy} onClick={() => send(`/api/parties/${partyId}/invites`, setInviteSent)}>
+          Invite to party
+        </Button>
       )}
-      {hasRequest && !sent && <p>Request pending</p>}
-      {sent && <p role='status'>{sent}</p>}
+      {canAddFriend && (
+        <Button disabled={busy} onClick={() => send('/api/friends', setRequestSent)}>
+          Add friend
+        </Button>
+      )}
+      {hasRequest && <p>Request pending</p>}
+      {inviteSent && <p role='status'>Invite sent</p>}
+      {requestSent && <p role='status'>Request sent</p>}
       {error && <p className='field-error' role='alert'>{error}</p>}
     </Card>
   )

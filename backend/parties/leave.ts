@@ -1,5 +1,6 @@
-import type { ClientSession, Db, ObjectId } from "mongodb";
+import { ObjectId, type ClientSession, type Db } from "mongodb";
 import { getMongo } from "../db";
+import { notifyPartyMembers } from "../notifications";
 import { syncParty } from "../search/parties";
 import { closeParty } from "./close";
 import type { Member, Party } from "./models";
@@ -23,6 +24,8 @@ async function releaseMember(db: Db, pid: ObjectId, memberId: string, session: C
     { session },
   );
   if (!update.matchedCount) throw new Error("Could not free the party spot.");
+
+  await notifyPartyMembers(pid, memberId, "partyMemberLeft", new ObjectId().toHexString(), session);
 
   return true;
 }
