@@ -4,6 +4,7 @@ import {useEffect, useState} from 'react'
 import {redirect} from 'next/navigation'
 import Button from '@/components/Button'
 import Card from '@/components/Card'
+import FormField from '@/components/FormField'
 import {useAuth} from '@/lib/AuthContext'
 import {authFetch} from '@/lib/authFetch'
 
@@ -123,9 +124,8 @@ export default function FriendsPage() {
       {error && <p className='field-error' role='alert'>{error}</p>}
       <Card title='Find friends'>
         <form onSubmit={findFriends}>
-          <label htmlFor='friendUsername'>Username</label>{' '}
-          <input id='friendUsername' value={username} minLength={2} maxLength={20}
-            onChange={(event) => setUsername(event.target.value)} required />{' '}
+          <FormField id='friendUsername' label='Username' value={username} minLength={2} maxLength={20}
+            onChange={(event) => setUsername(event.target.value)} required />
           <Button disabled={busy} type='submit'>Search</Button>
         </form>
         {players?.length === 0 && <p>No players found.</p>}
@@ -154,7 +154,11 @@ export default function FriendsPage() {
             <li key={uid}>
               {name(uid)}{people.available?.[uid] > now && ' (Available)'}{' '}
               <Button disabled={busy} variant='secondary'
-                onClick={() => decide('/api/friends', {userId: uid, action: 'remove'})}>
+                onClick={() => {
+                  if (window.confirm('Remove ' + name(uid) + '?')) {
+                    decide('/api/friends', {userId: uid, action: 'remove'})
+                  }
+                }}>
                 Remove friend
               </Button>
             </li>
