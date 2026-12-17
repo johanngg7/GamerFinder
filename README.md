@@ -7,6 +7,12 @@ Find people to play with: search a game, see available players and open parties,
 - Docker Desktop (running)
 - The env file `frontend/.env.local` (included in our submission). To make your own, copy `.env.example` to `frontend/.env.local` and fill in every value.
 
+## 0. Install dependencies
+
+```sh
+npm install
+```
+
 ## 1. Start the app
 
 ```sh
