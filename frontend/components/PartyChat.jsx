@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { authFetch } from "../lib/authFetch";
-import { liveUpdates } from "../lib/liveUpdates";
 import Button from "./Button";
 import Card from "./Card";
 
@@ -16,21 +15,49 @@ export default function PartyChat({ partyId }) {
   const [sending, setSending] = useState(false);
   const url = '/api/parties/' + partyId + '/chat';
 
-  useEffect(() => liveUpdates(url, ({ status, data }) => {
-    if (status !== 200) {
-      setError(data.error || "Could not load chat.");
-      if ([401, 403, 404].includes(status)) {
-        setMessages([]);
-        setMembers([]);
-        setCanSend(false);
+  useEffect(() => {
+    const request = new AbortController();
+    let timer;
+
+    async function loadMessages() {
+      try {
+        const response = await authFetch(url, { signal: request.signal });
+        if (request.signal.aborted) {
+          return;
+        }
+        if ([401, 403, 404].includes(response.status)) {
+          setMessages([]);
+          setMembers([]);
+          setCanSend(false);
+        }
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error);
+        }
+        if (request.signal.aborted) {
+          return;
+        }
+        setMessages(data.messages);
+        setMembers(data.members);
+        setCanSend(true);
+        setError("");
+      } catch (err) {
+        if (!request.signal.aborted) {
+          setError(err.message || "Could not load chat.");
+        }
+      } finally {
+        if (!request.signal.aborted) {
+          timer = setTimeout(loadMessages, 1000);
+        }
       }
-      return;
     }
-    setMessages(data.messages);
-    setMembers(data.members);
-    setCanSend(true);
-    setError("");
-  }, () => setError("Could not load chat.")), [url]);
+
+    loadMessages();
+    return () => {
+      request.abort();
+      clearTimeout(timer);
+    };
+  }, [url]);
 
   async function sendMessage(event) {
     event.preventDefault();
