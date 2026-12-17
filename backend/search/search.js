@@ -32,6 +32,19 @@ const prefFilter = (field, value) => {
   }
 }
 
+const descriptionQuery = (q) => {
+
+  return {
+    bool: {
+      should: [
+        {match: {description: {query: q, fuzziness: 'AUTO', prefix_length: 1}}},
+        {match_bool_prefix: {description: q}}
+      ],
+      minimum_should_match: 1
+    }
+  }
+}
+
 const formatPartyHit = (hit) => {
 
   let doc = hit._source
@@ -66,7 +79,7 @@ export const searchParties = async (uid, filters, blockedIds) => {
   }
 
   let mustNot = [{terms: {memberIds: [uid, ...blockedIds]}}]
-  let must = filters.q ? [{match: {description: filters.q}}] : []
+  let must = filters.q ? [descriptionQuery(filters.q)] : []
 
   let res = await es.search({
     index: PARTY_INDEX,

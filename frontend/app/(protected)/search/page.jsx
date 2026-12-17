@@ -13,6 +13,7 @@ import {useAvailability} from './useAvailability'
 
 const blankFilters = {
   gameId: '',
+  q: '',
   platform: '',
   region: '',
   language: '',
@@ -45,7 +46,7 @@ function SearchPage() {
     setError('')
     setResults(null)
 
-    let filled = Object.entries(filters).filter(([, value]) => value !== '')
+    let filled = Object.entries(filters).map(([key, value]) => [key, value.trim()]).filter(([, value]) => value !== '')
     let gameName = game.name
 
     try {
@@ -93,7 +94,7 @@ function SearchPage() {
         <>
           <section className={styles.section}>
             <h2>Open parties for {results.gameName}</h2>
-            {results.parties.length === 0 && <p className='muted'>No open parties match. Try removing a filter.</p>}
+            {results.parties.length === 0 && <p className='muted'>No open parties match. Try different words or remove a filter.</p>}
             <div className={styles.results}>
               {results.parties.map((party) => (
                 <PartyResult key={party.id} party={party} inParty={results.inParty} platform={results.platform} />
@@ -103,7 +104,7 @@ function SearchPage() {
 
           <section className={styles.section}>
             <h2>Available players for {results.gameName}</h2>
-            <p className='muted'>Microphone and play style only apply to parties.</p>
+            <p className='muted'>Description, microphone, and play style only apply to parties.</p>
             {results.players.length === 0 && <p className='muted'>No players are available right now.</p>}
             <div className={styles.results}>
               {results.players.map((player) => (
