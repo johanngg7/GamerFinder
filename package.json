@@ -13,7 +13,10 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p frontend/tsconfig.json",
     "games:check": "node backend/games/checkSeed.js",
-    "games:import": "node --env-file-if-exists=frontend/.env.local backend/games/importGames.js"
+    "games:import": "node --env-file-if-exists=frontend/.env.local backend/games/importGames.js",
+    "seed:users": "node --env-file-if-exists=.env backend/seedUsers.js",
+    "seed:parties": "node --env-file-if-exists=.env backend/parties/seedParties.js"
+
   },
   "dependencies": {
     "@elastic/elasticsearch": "^9.5.1",
