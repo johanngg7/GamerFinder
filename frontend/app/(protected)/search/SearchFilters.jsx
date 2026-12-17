@@ -21,6 +21,16 @@ function SearchFilters(props) {
   return (
     <form className='card' onSubmit={props.onSubmit}>
       <GamePicker game={game} onSelect={props.onSelectGame} />
+      <FormField
+        id='q'
+        name='q'
+        label='Party description'
+        placeholder='Words like chill, beginners welcome, or ranked'
+        maxLength={100}
+        autoComplete='off'
+        value={props.filters.q}
+        onChange={handleChange}
+      />
       <div className={styles.filters}>
         {renderSelect('platform', 'Your platform', 'Any platform', (game?.platforms ?? []).map((p) => ({value: p, label: platformName(p)})))}
         {renderSelect('region', 'Region', 'Any region', sameLabel(REGIONS))}
