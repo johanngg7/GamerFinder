@@ -5,36 +5,47 @@ import {MongoClient} from 'mongodb'
 const SEED = /^seed-/
 const SEED_PASSWORD = 'seedpassword'
 
+const profile = (platforms, region, languages, experience, gamingUsernames, favoriteGames) => {
+
+    return {platforms, region, languages, experience, gamingUsernames, favoriteGames}
+}
+
 const seedUsers = [
     {
         uid: 'seed-alex',
         email: 'seed-alex@example.com',
-        username: 'AlexPlays'
+        username: 'AlexPlays',
+        profile: profile(['pc'], 'NA', ['English'], 'Intermediate', {pc: 'AlexPlaysTTV'}, ['apex-legends', 'rocket-league'])
     },
     {
         uid: 'seed-blake',
         email: 'seed-blake@example.com',
-        username: 'BlakeFPS'
+        username: 'BlakeFPS',
+        profile: profile(['playstation', 'pc'], 'NA', ['English'], 'Advanced', {playstation: 'BlakeFPS_PSN', pc: 'BlakeFPS'}, ['apex-legends', 'overwatch-2'])
     },
     {
         uid: 'seed-casey',
         email: 'seed-casey@example.com',
-        username: 'CaseyCasual'
+        username: 'CaseyCasual',
+        profile: profile(['switch', 'mobile'], 'NA', ['English', 'Spanish'], 'Beginner', {switch: 'CaseyC', mobile: 'CaseyCasual'}, ['fortnite', 'minecraft', 'among-us'])
     },
     {
         uid: 'seed-drew',
         email: 'seed-drew@example.com',
-        username: 'DrewRanked'
+        username: 'DrewRanked',
+        profile: profile(['pc'], 'EU', ['English', 'German'], 'Advanced', {pc: 'DrewRanked#EUW'}, ['valorant', 'league-of-legends'])
     },
     {
         uid: 'seed-emery',
         email: 'seed-emery@example.com',
-        username: 'EmeryGG'
+        username: 'EmeryGG',
+        profile: profile(['pc', 'xbox'], 'EU', ['French', 'English'], 'Intermediate', {pc: 'EmeryGG', xbox: 'EmeryGG XB'}, ['valorant', 'helldivers-2'])
     },
     {
         uid: 'seed-finn',
         email: 'seed-finn@example.com',
-        username: 'FinnSolo'
+        username: 'FinnSolo',
+        profile: profile(['pc'], 'NA', ['English'], 'Beginner', {pc: 'FinnSolo'}, ['apex-legends', 'dead-by-daylight', 'sea-of-thieves'])
     }
 ]
 
@@ -46,7 +57,9 @@ const buildUserDoc = (seed) => {
         username: seed.username,
         profileComplete: true,
         role: 'user',
-        createdAt: new Date()
+        profile: seed.profile,
+        createdAt: new Date(),
+        updatedAt: new Date()
     }
 }
 
