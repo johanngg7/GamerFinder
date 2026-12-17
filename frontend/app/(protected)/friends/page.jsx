@@ -6,6 +6,7 @@ import Button from '@/components/Button'
 import Card from '@/components/Card'
 import {useAuth} from '@/lib/AuthContext'
 import {authFetch} from '@/lib/authFetch'
+import UserLink from '@/components/UserLink'
 
 async function request(url, options) {
   const res = await authFetch(url, options)
@@ -135,7 +136,7 @@ export default function FriendsPage() {
 
           return (
             <p key={player.uid}>
-              {player.username}{' '}
+              <UserLink userId={player.uid} username={player.username}/>{' '}
               {people?.friends.includes(player.uid) ? 'Friends' : pending ? 'Pending' : (
                 <Button disabled={busy || !people}
                   onClick={() => decide('/api/friends', {userId: player.uid}, 'POST')}>
@@ -152,7 +153,7 @@ export default function FriendsPage() {
         <Card title='Friends list'>
           <ul>{people.friends.map((uid) => (
             <li key={uid}>
-              {name(uid)}{people.available?.[uid] > now && ' (Available)'}{' '}
+              <UserLink userId={uid} username={name(uid)}/>{people.available?.[uid] > now && ' (Available)'}{' '}
               <Button disabled={busy} variant='secondary'
                 onClick={() => decide('/api/friends', {userId: uid, action: 'remove'})}>
                 Remove friend
@@ -164,7 +165,7 @@ export default function FriendsPage() {
           <ul>
             {outgoing.map(({ recipientId }) => (
               <li key={recipientId}>
-                {name(recipientId)}{' '}
+                <UserLink userId={recipientId} username={name(recipientId)}/>{' '}
                 <Button disabled={busy} variant='secondary'
                   onClick={() => decide('/api/friends', { userId: recipientId, action: 'cancel' })}>
                   Cancel request
@@ -173,7 +174,7 @@ export default function FriendsPage() {
             ))}
             {incoming.map(({ senderId }) => (
               <li key={senderId}>
-                {name(senderId)}{' '}
+                <UserLink userId={senderId} username={name(senderId)}/>{' '}
                 <Button disabled={busy} onClick={() => decide('/api/friends', { userId: senderId, action: 'accept' })}>
                   Accept
                 </Button>{' '}
