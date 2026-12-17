@@ -35,7 +35,7 @@ export default function BlockButton({ userId, onBlocked }) {
   return (
     <div>
       <Button
-        variant="secondary"
+        variant="danger"
         type="button"
         disabled={status === "loading"}
         onClick={handleBlock}

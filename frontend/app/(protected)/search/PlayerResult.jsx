@@ -4,6 +4,7 @@ import Badge from '@/components/Badge'
 import Button from '@/components/Button'
 import Card from '@/components/Card'
 import {platformName} from './options'
+import UserLink from '@/components/UserLink'
 
 function PlayerResult({player, isFriend, hasRequest, partyId}) {
   const [busy, setBusy] = useState(false)
@@ -36,7 +37,7 @@ function PlayerResult({player, isFriend, hasRequest, partyId}) {
   }
 
   return (
-    <Card title={player.username ?? 'Unknown player'}>
+    <Card title={<UserLink userId={player.userId} username={player.username}/> ?? 'Unknown player'}>
       <Badge>{platformName(player.platform)}</Badge>
       {canInvite && (
         <Button disabled={busy} onClick={() => send(`/api/parties/${partyId}/invites`, setInviteSent)}>

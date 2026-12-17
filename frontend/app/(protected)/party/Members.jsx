@@ -2,6 +2,7 @@ import Badge from '@/components/Badge'
 import Button from '@/components/Button'
 import Card from '@/components/Card'
 import {platformName} from '../search/options'
+import UserLink from '@/components/UserLink'
 
 function Members({members, hostId, uid, busy, onRemove}) {
   const isHost = hostId === uid
@@ -11,7 +12,7 @@ function Members({members, hostId, uid, busy, onRemove}) {
       <ul>
         {members.map(m => (
           <li key={m.userId}>
-            {m.username ?? 'Unknown player'}{m.userId === uid && ' (you)'}{' '}
+            <UserLink userId={m.userId} username={m.username}/>{m.userId === uid && ' (you)'}{' '}
             {m.platform && <Badge>{platformName(m.platform)}</Badge>}{' '}
             {m.userId === hostId && <Badge color='highlight'>Host</Badge>}{' '}
             {isHost && m.userId !== hostId && (
