@@ -2,6 +2,7 @@ import Badge from '@/components/Badge'
 import Card from '@/components/Card'
 import {platformName} from './options'
 import styles from './search.module.css'
+import UserLink from '@/components/UserLink'
 
 const modeName = (id) => id.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 
@@ -13,7 +14,7 @@ function PartyResult(props) {
 
   return (
     <Card title={modeName(party.modeId)}>
-      <p className={styles.line}>Hosted by {party.hostUsername ?? 'Unknown player'}</p>
+      <p className={styles.line}>Hosted by <UserLink userId={party.hostId} username={party.hostUsername}/></p>
       <p className={styles.line}>
         <Badge color='success'>{party.openSpots} of {party.size} spots open</Badge>
       </p>

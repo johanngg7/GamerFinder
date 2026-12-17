@@ -341,3 +341,12 @@ a.btn {
 .signup-box p {
   margin-bottom: 24px;
 }
+
+.user-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.user-link:hover {
+  text-decoration: underline;
+}
