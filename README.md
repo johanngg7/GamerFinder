@@ -62,6 +62,8 @@ npm run seed:users
 npm run seed:parties
 ```
 
+The password for the seeded users is `seedpassword`.
+
 If that gives a connection error, run the same commands inside Docker:
 
 ```sh
@@ -77,16 +79,15 @@ You can run them as many times as you like. Each run deletes the old test data a
 
 **3 parties:**
 
-| Game | Mode | Host | Spots |
-|---|---|---|---|
-| Apex Legends | Trios | AlexPlays | 1 of 3 open |
-| Fortnite | Squads | CaseyCasual | 3 of 4 open |
-| Valorant | Competitive | DrewRanked | Full |
+| Game         | Mode        | Host        | Spots       |
+| ------------ | ----------- | ----------- | ----------- |
+| Apex Legends | Trios       | AlexPlays   | 1 of 3 open |
+| Fortnite     | Squads      | CaseyCasual | 3 of 4 open |
+| Valorant     | Competitive | DrewRanked  | Full        |
 
 FinnSolo is not in any party, so you can use them to test joining.
 
 The party script also adds any missing games from `backend/games/seedGames.js`, so you don't need IGDB keys to use it.
-
 
 ## Search and availability
 
@@ -120,6 +121,7 @@ Press `Ctrl + C`, then run:
 ```sh
 docker compose down
 ```
+
 ### If something goes wrong
 
 - **`docker: command not found`**: open Docker Desktop, then open a new terminal.
