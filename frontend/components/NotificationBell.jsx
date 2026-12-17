@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { authFetch } from "../lib/authFetch";
-import { liveUpdates } from "../lib/liveUpdates";
 
 const labels = {
   friendRequest: "Friend request",
@@ -22,15 +21,42 @@ export default function NotificationBell() {
   const [error, setError] = useState("");
   const [reading, setReading] = useState(null);
 
-  useEffect(() => liveUpdates("/api/notifications", ({ status, data }) => {
-    if (status !== 200) {
-      setError(data.error || "Could not load notifications.");
+  useEffect(() => {
+    if (reading !== null) {
       return;
     }
-    setItems(data.notifications);
-    setUnread(data.unreadCount);
-    setError("");
-  }, () => setError("Could not load notifications.")), []);
+    const request = new AbortController();
+    let timer;
+
+    async function loadNotifications() {
+      try {
+        const response = await authFetch("/api/notifications", { signal: request.signal });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error);
+        }
+        if (!request.signal.aborted) {
+          setItems(data.notifications);
+          setUnread(data.unreadCount);
+          setError("");
+        }
+      } catch (err) {
+        if (!request.signal.aborted) {
+          setError(err.message || "Could not load notifications.");
+        }
+      } finally {
+        if (!request.signal.aborted) {
+          timer = setTimeout(loadNotifications, 1000);
+        }
+      }
+    }
+
+    loadNotifications();
+    return () => {
+      request.abort();
+      clearTimeout(timer);
+    };
+  }, [reading]);
 
   async function markRead(id) {
     setReading(id);
